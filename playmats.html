@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playmat Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07111f;
+    --panel: rgba(10, 18, 34, 0.92);
+    --panel-2: #121f35;
+    --text: #f8fafc;
+    --muted: #93a4c2;
+    --accent: #ffb703;
+    --accent-2: #4cc9f0;
+    --border: rgba(255, 255, 255, 0.12);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top left, #16314f 0%, var(--bg) 45%, #040913 100%);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 20px 48px;
+  }
+
+  .hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(255,183,3,0.2), rgba(76,201,240,0.15));
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  }
+
+  .hero h1 {
+    margin: 0 0 8px;
+    font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+    font-size: clamp(1.6rem, 2.2vw, 2.4rem);
+  }
+
+  .hero p {
+    max-width: 700px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .pill,
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+  }
+
+  .pill {
+    gap: 8px;
+    padding: 8px 12px;
+    font-weight: 600;
+  }
+
+  .pill strong { color: var(--accent); }
+
+  .back-link {
+    padding: 8px 14px;
+    text-decoration: none;
+    transition: transform 180ms ease, background 180ms ease;
+  }
+
+  .back-link:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,0.16);
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .toolbar-label {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .filter-group,
+  .sort-group,
+  .toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sort-group {
+    position: relative;
+  }
+
+  .sort-select {
+    min-height: 38px;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 999px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: #101a2b;
+    color: var(--text);
+    padding: 8px 30px 8px 12px;
+    font: 600 0.95rem 'Inter', 'Segoe UI', sans-serif;
+    cursor: pointer;
+  }
+
+  .sort-group::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .filter-btn,
+  .toggle button {
+    min-height: 38px;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    padding: 8px 12px;
+    font: 600 0.95rem 'Inter', 'Segoe UI', sans-serif;
+    cursor: pointer;
+    transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
+  }
+
+  .filter-btn:hover,
+  .toggle button:hover {
+    transform: translateY(-2px);
+    background: rgba(255,255,255,0.14);
+  }
+
+  .filter-btn.active,
+  .toggle button.active {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #05111d;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    width: 100%;
+    cursor: pointer;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--panel);
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(255, 183, 3, 0.45);
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.34);
+  }
+
+  .card.is-hidden { display: none; }
+
+  .image-frame {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, rgba(255,183,3,0.17), rgba(76,201,240,0.12));
+  }
+
+  .preview-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #080d17;
+    isolation: isolate;
+    transform: translateZ(0); /* keeps the rounded clip steady while fading */
+  }
+
+  .preview-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    border: 0;
+    backface-visibility: hidden;
+    will-change: opacity;
+  }
+
+  .preview-media img.is-entering {
+    z-index: 2;
+    opacity: 1;
+    transition: opacity 1400ms ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preview-media img { transition: none !important; }
+  }
+  .preview-current { z-index: 1; }
+  .preview-next {
+    z-index: 0;
+    opacity: 0;
+  }
+
+  /* The old frame stays solid underneath until the new one has painted */
+  .preview-media img.is-leaving {
+    z-index: 0;
+    opacity: 1;
+  }
+
+  .image-spinner {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    top: 50%;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border: 3px solid rgba(255, 255, 255, 0.18);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: image-spin 700ms linear infinite;
+    pointer-events: none;
+  }
+
+  .preview-media.is-loaded .image-spinner {
+    display: none;
+  }
+
+  @keyframes image-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .content { padding: 16px 16px 18px; }
+
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .title-row h2 {
+    margin: 0;
+    font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .badge {
+    flex-shrink: 0;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .badge.animated {
+    background: rgba(76, 201, 240, 0.2);
+    color: #7fe1ff;
+  }
+
+  .badge.static {
+    background: rgba(255, 183, 3, 0.2);
+    color: #ffd36b;
+  }
+
+  .meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .state {
+    grid-column: 1 / -1;
+    padding: 96px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .state-title {
+    margin: 0 0 8px;
+    color: var(--text);
+    font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+    font-size: 20px;
+  }
+
+  .state code {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+    padding: 2px 6px;
+  }
+
+  .playmat-modal {
+    width: min(1100px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: #080d17;
+    color: var(--text);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+  }
+
+  .playmat-modal::backdrop {
+    background: rgba(2, 6, 15, 0.88);
+    backdrop-filter: blur(8px);
+  }
+
+  .modal-content {
+    position: relative;
+  }
+
+  .modal-close {
+    position: absolute;
+    z-index: 10;
+    top: 12px;
+    right: 12px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 50%;
+    background: rgba(5, 10, 20, 0.82);
+    color: var(--text);
+    font-size: 28px;
+    line-height: 38px;
+    cursor: pointer;
+  }
+
+  .modal-close:hover {
+    background: rgba(255,255,255,0.16);
+  }
+
+  .modal-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    max-height: calc(100vh - 120px);
+    padding: 16px;
+  }
+
+  .modal-preview .preview-media {
+    width: 100%;
+    max-width: 1068px;
+    max-height: calc(100vh - 152px);
+    aspect-ratio: 4 / 3;
+  }
+
+  .modal-preview img {
+    object-fit: contain;
+  }
+
+  .modal-title {
+    margin: 0;
+    border-top: 1px solid var(--border);
+    padding: 14px 62px 14px 18px;
+    font-family: 'Space Grotesk', 'Segoe UI', sans-serif;
+    font-size: 1rem;
+  }
+
+  @media (max-width: 700px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .hero {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .hero-actions { justify-content: flex-start; }
+
+    .image-frame { padding: 8px; }
+    .preview-media { border-radius: 12px; }
+    .content { padding: 12px; }
+  }
+
+  @media (max-width: 380px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .back-link, .filter-btn, .toggle button { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="hero">
+    <div>
+      <h1>Playmat Gallery</h1>
+      <p>Browse the available playmats from the shared assets folder. Animated playmats cycle through frames, while static mats use a single image.</p>
+    </div>
+    <div class="hero-actions">
+      <span class="pill"><strong id="count">0</strong>&nbsp; playmats</span>
+      
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div>
+      <p class="toolbar-label">Filter by playmat type</p>
+      <div class="filter-group" role="group" aria-label="Filter by type">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="animated">Animated</button>
+        <button class="filter-btn" data-filter="static">Static</button>
+      </div>
+    </div>
+
+    <div class="sort-group">
+      <label class="toolbar-label" for="sortSelect">Sort by</label>
+      <select class="sort-select" id="sortSelect" aria-label="Sort playmats">
+        <option value="id-asc">ID: Low to high</option>
+        <option value="id-desc">ID: High to low</option>
+        <option value="name-asc">Name: A to Z</option>
+        <option value="name-desc">Name: Z to A</option>
+        <option value="date-desc">Date: Newest first</option>
+        <option value="date-asc">Date: Oldest first</option>
+      </select>
+    </div>
+  </div>
+
+  <main class="grid" id="grid"></main>
+</div>
+
+<dialog class="playmat-modal" id="playmatModal" aria-labelledby="modalTitle">
+  <div class="modal-content">
+    <button class="modal-close" id="modalClose" type="button" aria-label="Close playmat preview">&times;</button>
+    <div class="modal-preview" id="modalPreview"></div>
+    <h2 class="modal-title" id="modalTitle"></h2>
+  </div>
+</dialog>
+
+<script>
+  const API_URL = 'api_playmats.php';
+
+  const grid = document.getElementById('grid');
+  const countEl = document.getElementById('count');
+  const buttons = document.querySelectorAll('.filter-btn');
+  const sortSelect = document.getElementById('sortSelect');
+  const modal = document.getElementById('playmatModal');
+  const modalPreview = document.getElementById('modalPreview');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalClose = document.getElementById('modalClose');
+  const modalAnimationTimers = new Set();
+
+  let playmats = [];
+  let currentFilter = 'all';
+  const animationTimers = new Set();
+
+  async function load() {
+    grid.innerHTML = '<div class="state"><p class="state-title">Loading playmats...</p></div>';
+
+    try {
+      const response = await fetch(API_URL);
+      if (!response.ok) throw new Error('Request failed: ' + response.status);
+
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error(data.error || 'The API returned an invalid response');
+
+      playmats = data;
+      render();
+    } catch (error) {
+      grid.innerHTML = `<div class="state">
+        <p class="state-title">Couldn't load the gallery</p>
+        <p>Check that <code>${escapeHtml(API_URL)}</code> is available on the PHP host.</p>
+      </div>`;
+      console.error(error);
+    }
+  }
+
+  function render() {
+    const filtered = (currentFilter === 'all'
+      ? [...playmats]
+      : playmats.filter(playmat => playmat.type === currentFilter));
+
+    const sortValue = sortSelect.value;
+
+    filtered.sort((a, b) => {
+      if (sortValue === 'id-desc') {
+        return Number(b.id) - Number(a.id);
+      }
+
+      if (sortValue === 'name-asc') {
+        return String(a.name || a.id).localeCompare(String(b.name || b.id), undefined, { numeric: true, sensitivity: 'base' });
+      }
+
+      if (sortValue === 'name-desc') {
+        return String(b.name || b.id).localeCompare(String(a.name || a.id), undefined, { numeric: true, sensitivity: 'base' });
+      }
+
+      if (sortValue === 'date-desc' || sortValue === 'date-asc') {
+        const aTime = a.uploadedAt ? new Date(a.uploadedAt).getTime() : 0;
+        const bTime = b.uploadedAt ? new Date(b.uploadedAt).getTime() : 0;
+        return sortValue === 'date-desc' ? bTime - aTime : aTime - bTime;
+      }
+
+      return Number(a.id) - Number(b.id);
+    });
+
+    countEl.textContent = playmats.length;
+
+    animationTimers.forEach(timer => clearInterval(timer));
+    animationTimers.clear();
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="state">
+        <p class="state-title">Nothing here yet</p>
+        <p>No ${currentFilter === 'all' ? '' : currentFilter + ' '}playmats have been uploaded.</p>
+      </div>`;
+      return;
+    }
+
+    grid.replaceChildren(...filtered.map(buildCard));
+  }
+
+  function buildCard(playmat) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.dataset.type = playmat.type;
+
+    const frameImage = playmat.image || (playmat.frames && playmat.frames[0]) || '';
+    const frames = Array.isArray(playmat.frames) ? playmat.frames : [];
+
+    const frameHtml = frames.length > 1
+      ? `<img class="preview-media-next preview-next" src="${escapeAttribute(frames[1])}" alt="" loading="lazy">`
+      : '';
+
+    card.innerHTML = `
+      <div class="image-frame">
+        <div class="preview-media" data-animated="${playmat.type === 'animated' ? '1' : '0'}">
+          <span class="image-spinner" aria-label="Loading image"></span>
+          <img class="preview-image preview-current" src="${escapeAttribute(frameImage)}" alt="${escapeAttribute(playmat.name || 'Playmat ' + playmat.id)}" loading="lazy">
+          ${frameHtml}
+        </div>
+      </div>
+      <div class="content">
+        <div class="title-row">
+          <h2>Playmat ${escapeHtml(playmat.name || playmat.id)}</h2>
+          <span class="badge ${playmat.type === 'animated' ? 'animated' : 'static'}">${playmat.type === 'animated' ? 'Animated' : 'Static'}</span>
+        </div>
+        <p class="meta">${playmat.type === 'animated' ? 'Auto-looping animation with a smooth fade between frames.' : 'Single PNG playmat.'}</p>
+      </div>`;
+
+    const media = card.querySelector('.preview-media');
+    setupImageLoading(media);
+
+    if (playmat.type === 'animated' && frames.length > 1) {
+      setupAnimation(media, frames);
+    }
+
+    card.addEventListener('click', () => openPlaymatModal(playmat));
+
+    return card;
+  }
+
+  function setupImageLoading(media) {
+    const current = media.querySelector('.preview-current');
+
+    const finishLoading = () => {
+      media.classList.add('is-loaded');
+    };
+
+    current.addEventListener('load', finishLoading, { once: true });
+    current.addEventListener('error', finishLoading, { once: true });
+
+    if (current.complete) {
+      finishLoading();
+    }
+  }
+
+  function openPlaymatModal(playmat) {
+    modalAnimationTimers.forEach(timer => clearInterval(timer));
+    modalAnimationTimers.clear();
+
+    const frameImage = playmat.image || (playmat.frames && playmat.frames[0]) || '';
+    const frames = Array.isArray(playmat.frames) ? playmat.frames : [];
+    const frameHtml = frames.length > 1
+      ? `<img class="preview-media-next preview-next" src="${escapeAttribute(frames[1])}" alt="" loading="lazy">`
+      : '';
+
+    modalPreview.innerHTML = `
+      <div class="preview-media" data-animated="${playmat.type === 'animated' ? '1' : '0'}">
+        <span class="image-spinner" aria-label="Loading image"></span>
+        <img class="preview-image preview-current" src="${escapeAttribute(frameImage)}" alt="${escapeAttribute(playmat.name || 'Playmat ' + playmat.id)}" loading="eager">
+        ${frameHtml}
+      </div>`;
+
+    modalTitle.textContent = 'Playmat ' + (playmat.name || playmat.id);
+
+    const media = modalPreview.querySelector('.preview-media');
+    setupImageLoading(media);
+
+    if (playmat.type === 'animated' && frames.length > 1) {
+      setupAnimation(media, frames, modalAnimationTimers);
+    }
+
+    if (typeof modal.showModal === 'function') {
+      modal.showModal();
+    } else {
+      modal.setAttribute('open', '');
+    }
+  }
+
+  function closePlaymatModal() {
+    modalAnimationTimers.forEach(timer => clearInterval(timer));
+    modalAnimationTimers.clear();
+
+    if (typeof modal.close === 'function') {
+      modal.close();
+    } else {
+      modal.removeAttribute('open');
+    }
+
+    modalPreview.innerHTML = '';
+  }
+
+  modalClose.addEventListener('click', closePlaymatModal);
+
+  modal.addEventListener('click', event => {
+    if (event.target === modal) {
+      closePlaymatModal();
+    }
+  });
+
+  modal.addEventListener('cancel', event => {
+    event.preventDefault();
+    closePlaymatModal();
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && modal.open) {
+      closePlaymatModal();
+    }
+  });
+
+  modal.addEventListener('close', () => {
+    modalAnimationTimers.forEach(timer => clearInterval(timer));
+    modalAnimationTimers.clear();
+    modalPreview.innerHTML = '';
+  });
+
+  function setupAnimation(media, frames, timerSet = animationTimers) {
+    let current = media.querySelector('.preview-current');
+    let next = media.querySelector('.preview-next');
+    if (!current || !next) return;
+
+    const FADE_MS = 1400; // match the CSS opacity time
+    const HOLD_MS = 1600; // how long each frame stays still
+    let index = 0;
+    let isBusy = false;
+
+    const showNextFrame = async () => {
+      if (isBusy) return;
+      isBusy = true;
+
+      const nextIndex = (index + 1) % frames.length;
+      next.src = frames[nextIndex];
+
+      try {
+        await next.decode(); // wait until the frame is ready to paint
+      } catch (error) {
+        index = nextIndex; // skip a broken frame
+        isBusy = false;
+        return;
+      }
+
+      void next.offsetWidth; // apply the hidden state before fading
+      next.classList.add('is-entering');
+
+      setTimeout(() => {
+        // Swap the two layers, so a visible image never changes its src
+        current.classList.replace('preview-current', 'preview-next');
+        next.classList.replace('preview-next', 'preview-current');
+        next.classList.remove('is-entering');
+        const old = current;
+        old.classList.add('is-leaving');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          old.classList.remove('is-leaving');
+        }));
+        next.alt = current.alt;
+        current.alt = '';
+        [current, next] = [next, current];
+        index = nextIndex;
+        isBusy = false;
+      }, FADE_MS);
+    };
+
+    timerSet.add(setInterval(showNextFrame, FADE_MS + HOLD_MS));
+  }
+
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      buttons.forEach(item => item.classList.toggle('active', item === button));
+      currentFilter = button.dataset.filter || 'all';
+      render();
+    });
+  });
+
+  sortSelect.addEventListener('change', render);
+
+  function escapeHtml(value) {
+    const element = document.createElement('div');
+    element.textContent = value == null ? '' : String(value);
+    return element.innerHTML;
+  }
+
+  function escapeAttribute(value) {
+    return escapeHtml(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  load();
+</script>
+
+</body>
+</html>

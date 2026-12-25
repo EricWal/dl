@@ -78,6 +78,24 @@
                 margin: 0 auto;
             }
         }
+
+        /* Foil preview effects */
+        .foil-frame { position: relative; display: inline-block; line-height: 0; border-radius: 6px; padding: 3px; }
+        .foil-frame img { display: block; }
+        .rim-1 { background: linear-gradient(135deg,#000,#555,#000); box-shadow: 0 0 8px rgba(255,255,255,.35); }
+        .rim-2 { background: linear-gradient(135deg,#777,#fff,#999,#eee,#777); box-shadow: 0 0 8px #c0c0c080; }
+        .rim-3 { background: linear-gradient(135deg,#8a6500,#fff3a0,#c99700,#ffe766,#8a6500); box-shadow: 0 0 10px #ffd70090; }
+        .rim-4 { background: linear-gradient(135deg,#f33,#fa0,#ff3,#3d6,#0cf,#85f,#f33); box-shadow: 0 0 10px #0ff8; }
+        .rim-1, .rim-2, .rim-3, .rim-4 { background-size: 250% 250%; animation: foil-shine 3s linear infinite alternate; }
+        @keyframes foil-shine { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+        .foil-name { position: absolute; top: 6%; left: 9%; width: 68%; overflow: hidden; white-space: nowrap;
+                     text-overflow: ellipsis; text-align: left; line-height: 1.3; font-weight: 700; padding: 0 2px;
+                     background: rgba(0,0,0,.75); border-radius: 2px; pointer-events: none; }
+        .text-1 { color: #cfd4da !important; text-shadow: 0 0 4px #cfd4da; }
+        .text-2 { color: #ffe135 !important; text-shadow: 0 0 4px #ffe135; }
+        .text-3 { color: #ff4d4d !important; text-shadow: 0 0 4px #ff4d4d; }
+        .text-4 { color: #4da3ff !important; text-shadow: 0 0 4px #4da3ff; }
+        @media (prefers-reduced-motion: reduce) { .foil-frame { animation: none !important; } }
     </style>
 </head>
 <body class="bg-dark text-white min-vh-100">
@@ -140,6 +158,7 @@
                                         <button onclick="openImportModal()" class="btn btn-info btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">📥 Import</button>
                                         <button onclick="openLookupModal()" class="btn btn-secondary btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">🔍 Lookup</button>
                                         <button onclick="copyDeck('main')" class="btn btn-warning btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">📋 Copy IDs</button>
+                                        <button onclick="copyPairsIds('main')" class="btn btn-outline-warning btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">Pairs IDs</button>
                                         <button onclick="copyFoilDeck('main')" class="btn btn-sm text-white" style="background:#9d4edd; font-size:0.75rem; padding: 0.35rem 0.5rem;">✨ Foil</button>
                                         <button onclick="clearDeck('main')" class="btn btn-outline-danger btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">Clear</button>
                                     </div>
@@ -162,6 +181,7 @@
                                     </div>
                                     <div class="d-flex flex-wrap gap-1">
                                         <button onclick="copyDeck('extra')" class="btn btn-warning btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">📋 Copy IDs</button>
+                                        <button onclick="copyPairsIds('extra')" class="btn btn-outline-warning btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">Pairs IDs</button>
                                         <button onclick="copyFoilDeck('extra')" class="btn btn-sm text-white" style="background:#9d4edd; font-size:0.75rem; padding: 0.35rem 0.5rem;">✨ Foil</button>
                                         <button onclick="clearDeck('extra')" class="btn btn-outline-danger btn-sm" style="font-size:0.75rem; padding: 0.35rem 0.5rem;">Clear</button>
                                     </div>
@@ -284,7 +304,7 @@
             <div class="p-4 overflow-auto">
                 <div id="foilCardInfo" class="mb-4 pb-4 border-bottom border-secondary">
                     <div class="d-flex gap-3">
-                        <img id="foilCardImg" src="" class="rounded-2" style="max-height: 100px; object-fit: cover;">
+                        <div id="foilPreview" class="foil-frame align-self-start"><img id="foilCardImg" src="" alt="" class="rounded-1" style="height: 180px;"><span id="foilPreviewName" class="foil-name d-none" style="font-size: 0.55rem;"></span></div>
                         <div class="flex-grow-1">
                             <h4 id="foilCardName" class="text-white mb-1"></h4>
                             <small id="foilCardType" class="text-muted d-block mb-2"></small>
@@ -359,6 +379,11 @@
                             <option value="35">0x23 - Luminious</option>
                             <option value="36">0x24 - Ripple</option>
                             <option value="37">0x25 - Gust</option>
+                            <option value="38">0x26 - Full Starlight WCS 2026</option>
+                            <option value="39">0x27 - Full Starlight WCS 2026 NO Logo</option>
+                            <option value="40">0x28 - Full Starlight WCS 2026 NO Logo Duplicated 2</option>
+                            <option value="41">0x29 - Starburst</option>
+                            <option value="42">0x2a - Full Starburst</option>
                         </select>
                     </div>
                 </div>
@@ -429,54 +454,49 @@
         async function loadBackgrounds() {
             const bgMenu = document.getElementById('bgMenu')
             const bgCount = document.getElementById('bgCount')
-            const selectedBgText = document.getElementById('selectedBgText')
+
+            let bgImages = []
 
             try {
-                // Try PHP first (for localhost with PHP support)
-                let response = await fetch('get_bg_images.php')
-                if (!response.ok) {
-                    throw new Error('PHP not available')
-                }
-                const bgImages = await response.json()
-
-                bgImages.forEach(bg => {
-                    const li = document.createElement('li')
-                    li.innerHTML = `
-                        <a class="dropdown-item text-white d-flex align-items-center gap-2" href="#" onclick="selectBackground('${bg}')">
-                            <img src="bg/${bg}" alt="${bg}" style="width:30px; height:30px; object-fit:cover; border-radius:3px;">
-                            <span>${bg.replace('.png', '')}</span>
-                        </a>
-                    `
-                    bgMenu.appendChild(li)
-                })
-
-                bgCount.textContent = `${bgImages.length} / ${bgImages.length}`
-
+                const response = await fetch('get_bg_images.php')
+                if (!response.ok) throw new Error('PHP not available')
+                bgImages = await response.json()
             } catch (error) {
                 console.log('PHP not available, trying JSON fallback:', error.message)
+
                 try {
-                    // Fallback to static JSON file (for GitHub Pages)
                     const response = await fetch('bg_images.json')
-                    const bgImages = await response.json()
-
-                    bgImages.forEach(bg => {
-                        const li = document.createElement('li')
-                        li.innerHTML = `
-                            <a class="dropdown-item text-white d-flex align-items-center gap-2" href="#" onclick="selectBackground('${bg}')">
-                                <img src="bg/${bg}" alt="${bg}" style="width:30px; height:30px; object-fit:cover; border-radius:3px;">
-                                <span>${bg.replace('.png', '')}</span>
-                            </a>
-                        `
-                        bgMenu.appendChild(li)
-                    })
-
-                    bgCount.textContent = `${bgImages.length} / ${bgImages.length}`
-
+                    if (!response.ok) throw new Error('JSON fallback not available')
+                    bgImages = await response.json()
                 } catch (jsonError) {
-                    console.error('Failed to load background images from both PHP and JSON:', jsonError)
+                    console.error('Failed to load background images from PHP and JSON:', jsonError)
                     bgCount.textContent = 'Error loading images'
+                    return
                 }
             }
+
+            bgImages = [...new Set(bgImages)]
+                .filter(bg => typeof bg === 'string' && /^BG\d+\.png$/i.test(bg))
+                .sort((a, b) => {
+                    const aNumber = Number.parseInt(a.match(/\d+/)?.[0] || '0', 10)
+                    const bNumber = Number.parseInt(b.match(/\d+/)?.[0] || '0', 10)
+                    return aNumber - bNumber
+                })
+
+            bgMenu.innerHTML = ''
+
+            bgImages.forEach(bg => {
+                const li = document.createElement('li')
+                li.innerHTML = `
+                    <a class="dropdown-item text-white d-flex align-items-center gap-2" href="#" onclick="selectBackground('${bg}')">
+                        <img src="bg/${bg}" alt="${bg}" style="width:30px; height:30px; object-fit:cover; border-radius:3px;">
+                        <span>${bg.replace(/\.png$/i, '')}</span>
+                    </a>
+                `
+                bgMenu.appendChild(li)
+            })
+
+            bgCount.textContent = `${bgImages.length} / ${bgImages.length}`
         }
 
         // Initialize backgrounds on page load
@@ -756,10 +776,8 @@
                     card.foilRarity || 0
                 )
                 
-                // Determine border color based on rim color
                 const rimColor = card.rimColor || 0
-                const borderColor = rimColorMap[rimColor] || '#6c757d'
-                const borderStyle = rimColor > 0 ? `3px solid ${borderColor}` : 'none'
+                const textColor = card.textColor || 0
                 
                 // Lookup Konami ID from passcodeToKonamiMap using card.id as passcode
                 const konamiId = passcodeToKonamiMap[String(card.id)]
@@ -768,11 +786,14 @@
                 div.innerHTML = `
                     <div class="card-body p-1">
                         <div class="position-relative">
-                            <img src="${img}" class="img-fluid rounded-1" alt="${altText}" style="max-height: 80px; border: ${borderStyle}; box-shadow: ${rimColor > 0 ? `0 0 8px ${borderColor}40` : 'none'};">
+                            <div class="foil-frame rim-${rimColor}">
+                                <img src="${img}" class="img-fluid rounded-1" alt="${altText}" style="max-height: 80px;">
+                                ${textColor ? `<span class="foil-name text-${textColor}" style="font-size: 0.35rem;">${card.name}</span>` : ''}
+                            </div>
                             <span class="position-absolute top-0 start-0 badge rounded-circle bg-info text-dark" style="font-size: 0.65rem;">#${index + 1}</span>
                         </div>
                         <div class="d-flex gap-1 mt-1" style="font-size: 0.6rem;">
-                            <small class="text-truncate flex-grow-1 text-white" title="${card.name}">${card.name}</small>
+                            <small class="text-truncate flex-grow-1 ${textColor ? 'text-' + textColor : 'text-white'}" title="${card.name}">${card.name}</small>
                         </div>
                         <div style="font-size: 0.5rem; color: #ffd700; margin-top: 2px; word-break: break-all;">${hexValue}</div>
                         <div class="d-flex gap-1 mt-1">
@@ -838,6 +859,13 @@
             const hexValue = generateFoilHex(stampId, textColor, rimColor, foilRarity)
             document.getElementById('foilCardHex').textContent = hexValue
             document.getElementById('foilHexOutput').textContent = hexValue
+
+            // Live preview of rim and text colour
+            document.getElementById('foilPreview').className = `foil-frame align-self-start rim-${rimColor}`
+            const label = document.getElementById('foilPreviewName')
+            label.textContent = document.getElementById('foilCardName').textContent
+            label.className = `foil-name text-${textColor}${textColor ? '' : ' d-none'}`
+            document.getElementById('foilCardName').className = `mb-1 ${textColor ? 'text-' + textColor : 'text-white'}`
         }
 
         function saveFoilConfig() {
@@ -1109,6 +1137,29 @@
             const text = konamiIds.join(',')
             navigator.clipboard.writeText(text).then(() => {
                 showToast(`✅ ${deck.length} card ID(s) copied!`, 'emerald')
+            }).catch(() => {
+                showToast('Failed to copy', 'red')
+            })
+        }
+
+        function copyPairsIds(deckType) {
+            const deck = deckType === 'main' ? mainDeck : extraDeck
+
+            if (deck.length === 0) {
+                showToast(`${deckType.toUpperCase()} deck is empty!`, 'red')
+                return
+            }
+
+            const pairs = deck.map(card => {
+                const cardId = card.konami_id || card.misc_info?.[0]?.konami_id || card.id
+                const rarityId = (card.foilRarity || 0).toString(16).padStart(2, '0').toUpperCase()
+                return `{ ${cardId}, 0x${rarityId} }`
+            })
+
+            const text = pairs.join(',\n')
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast(`✅ ${deck.length} ${deckType} card/rarity pair(s) copied!`, 'emerald')
             }).catch(() => {
                 showToast('Failed to copy', 'red')
             })

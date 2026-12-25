@@ -1,3 +1,4 @@
 cards/
 playmats/
 .env
+.card_name_cache.json
