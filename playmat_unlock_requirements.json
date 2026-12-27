@@ -1,0 +1,26 @@
+{
+    "requirements": {
+        "25100491": {
+            "message": "Summon Guardian Eatos 100 times.",
+            "discordName": "ch",
+            "avatarUrl": "https://cdn.discordapp.com/avatars/623502401202159637/745f4627ddaeb464528571d24d096f4e.webp?size=1280"
+        },
+        "5000": {
+            "message": "Default"
+        },
+        "25100560": {
+            "message": "Play level 4 or lower Dinosaurs 100 times",
+            "creditType": "x",
+            "xUrl": "https://x.com/you_ygo_links/status/2137206269811527895",
+            "xName": "よう、＠",
+            "xAvatarUrl": "https://pbs.twimg.com/profile_images/1990409410045505536/Jl_ohGCZ_normal.jpg"
+        },
+        "25100550": {
+            "message": "Play Metamorphosed Insect Queen 100 times.",
+            "creditType": "x",
+            "xUrl": "https://x.com/You_ygo_links/status/2137133596850978909",
+            "xName": "よう、＠",
+            "xAvatarUrl": "https://pbs.twimg.com/profile_images/1990409410045505536/Jl_ohGCZ_normal.jpg"
+        }
+    }
+}

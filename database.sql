@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS playmats (
     playmat_type ENUM('animated','static') NOT NULL,
     image_url TEXT NOT NULL,
     uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    playmat_date DATE DEFAULT NULL,
+    playmat_name_customized TINYINT(1) NOT NULL DEFAULT 0,
     is_active TINYINT(1) NOT NULL DEFAULT 1
 );
 

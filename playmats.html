@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Playmat Gallery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -188,6 +188,7 @@
   .card {
     width: 100%;
     cursor: pointer;
+    position: relative;
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--border);
@@ -211,13 +212,34 @@
     background: linear-gradient(135deg, rgba(255,183,3,0.17), rgba(76,201,240,0.12));
   }
 
+  .card-download {
+    position: absolute;
+    z-index: 4;
+    top: 20px;
+    right: 20px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 50%;
+    background: rgba(5,10,20,0.82);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .card-download:hover { background: rgba(255,255,255,0.16); }
+  .card-download svg { width: 20px; height: 20px; }
+  .card-download[aria-busy="true"] { opacity: 0.65; cursor: progress; }
+  .card-download-status { margin: 8px 0 0; color: var(--muted); font-size: 0.82rem; }
+
   .preview-media {
     position: relative;
     width: 100%;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 16px;
-    background: #080d17;
+    background: transparent;
     isolation: isolate;
     transform: translateZ(0); /* keeps the rounded clip steady while fading */
   }
@@ -231,7 +253,6 @@
     object-fit: contain;
     border: 0;
     backface-visibility: hidden;
-    will-change: opacity;
   }
 
   .preview-media img.is-entering {
@@ -320,6 +341,18 @@
     line-height: 1.5;
   }
 
+  .requirement { margin: 12px 0 0; font-size: 0.9rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+  .requirement strong { display: block; color: var(--accent); }
+  .requirement.locked strong { color: var(--muted); }
+  .finder { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px;
+            border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+  .finder img { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+  .finder .finder-avatar-fallback { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center;
+                                    border-radius: 50%; background: var(--panel-2); color: var(--accent-2); font-size: 0.65rem; font-weight: 700; }
+  .finder b { color: var(--text); }
+  .finder-person { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .finder a { color: #8fddff; font-weight: 600; }
+
   .state {
     grid-column: 1 / -1;
     padding: 96px 24px;
@@ -346,16 +379,16 @@
     max-width: none;
     max-height: calc(100vh - 32px);
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    background: #080d17;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: var(--text);
-    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+    box-shadow: none;
   }
 
   .playmat-modal::backdrop {
-    background: rgba(2, 6, 15, 0.88);
-    backdrop-filter: blur(8px);
+    background: rgba(2, 6, 15, 0.5);
+    backdrop-filter: blur(4px);
   }
 
   .modal-content {
@@ -381,6 +414,27 @@
   .modal-close:hover {
     background: rgba(255,255,255,0.16);
   }
+
+  .modal-download {
+    position: absolute;
+    z-index: 10;
+    top: 12px;
+    right: 62px;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 50%;
+    background: rgba(5, 10, 20, 0.82);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .modal-download:hover { background: rgba(255,255,255,0.16); }
+  .modal-download svg { width: 20px; height: 20px; }
+  .modal-download[hidden],
+  .requirements-credit[hidden] { display: none; }
 
   .modal-preview {
     display: flex;
@@ -410,6 +464,165 @@
     font-size: 1rem;
   }
 
+  .download-status {
+    margin: 0;
+    padding: 0 18px 12px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+
+  .unlock-button {
+    margin-top: 12px;
+    border: 1px solid rgba(76,201,240,0.42);
+    border-radius: 8px;
+    background: rgba(76,201,240,0.1);
+    color: #a7eaff;
+    padding: 7px 10px;
+    font: 600 0.85rem 'Inter', 'Segoe UI', sans-serif;
+    cursor: pointer;
+  }
+
+  .unlock-button:hover {
+    background: rgba(76,201,240,0.2);
+  }
+
+  .requirements-dialog {
+    width: min(860px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: #0c1627;
+    color: var(--text);
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+  }
+
+  .requirements-dialog::backdrop {
+    background: rgba(2, 6, 15, 0.84);
+    backdrop-filter: blur(6px);
+  }
+
+  .requirements-content {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.15fr);
+    min-height: 360px;
+  }
+
+  .details-visual {
+    display: grid;
+    min-height: 360px;
+    place-items: center;
+    padding: 18px;
+    background: linear-gradient(145deg, rgba(255,183,3,0.14), rgba(76,201,240,0.12));
+  }
+
+  .details-visual img {
+    width: 100%;
+    max-height: 420px;
+    border-radius: 14px;
+    object-fit: contain;
+  }
+
+  .details-visual img[hidden] { display: none; }
+
+  .details-info {
+    min-width: 0;
+    padding: 30px 28px 24px;
+  }
+
+  .details-eyebrow {
+    margin: 0 48px 6px 0;
+    color: var(--accent-2);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .requirements-title {
+    margin: 0 42px 16px 0;
+    font: 700 clamp(1.25rem, 3vw, 1.8rem) 'Space Grotesk', 'Segoe UI', sans-serif;
+  }
+
+  .details-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .details-fact {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .details-requirement {
+    padding: 16px;
+    border: 1px solid rgba(76,201,240,0.22);
+    border-radius: 12px;
+    background: rgba(76,201,240,0.06);
+  }
+
+  .details-requirement h3 {
+    margin: 0 0 8px;
+    color: var(--accent);
+    font: 700 1rem 'Space Grotesk', 'Segoe UI', sans-serif;
+  }
+
+  .content[role="group"] { cursor: pointer; }
+  .content[role="group"]:focus-visible,
+  .image-frame[role="button"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+  .image-frame[role="button"] { cursor: zoom-in; }
+  .content[role="group"]:hover .title-row h2 { color: var(--accent-2); }
+
+  @media (max-width: 640px) {
+    .requirements-content { display: block; }
+    .details-visual { min-height: 0; height: 220px; padding: 12px; }
+    .details-visual img { height: auto; max-height: 196px; }
+    .details-info { padding: 22px 18px; }
+  }
+
+  .requirements-message {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .requirements-credit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .requirements-avatar {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--panel-2);
+  }
+
+  .requirements-credit strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
   @media (max-width: 700px) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -435,6 +648,63 @@
   @media (prefers-reduced-motion: reduce) {
     .card, .back-link, .filter-btn, .toggle button { transition: none !important; }
   }
+
+  /* Easier viewing: sticky controls, larger cards, short descriptions */
+  .toolbar { position: sticky; top: 0; z-index: 10; padding: 12px 0; background: var(--bg); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .requirement { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .search { flex: 1; min-width: 180px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel-2); color: var(--text); font: inherit; }
+  .pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+  .pager .filter-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  .retry { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--panel-2); color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 700px) {
+    .toolbar { position: static; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+
+  #filtersToggle { display: none; }
+  @media (max-width: 700px) {
+    .page { padding: 12px max(12px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    .hero { padding: 16px; gap: 10px; margin-bottom: 8px; border-radius: 16px; }
+    .hero p { display: none; }
+    .toolbar { position: sticky; top: 0; gap: 8px; margin-bottom: 12px; padding: calc(8px + env(safe-area-inset-top)) 0 8px; }
+    #filtersToggle { display: inline-block; }
+    .search { min-width: 0; font-size: 16px; }
+    /* Everything except search and the Filters button stays folded away */
+    .toolbar:not(.open) > :not(.search):not(#filtersToggle) { display: none; }
+    .toolbar.open { max-height: 75vh; overflow-y: auto; }
+    .toolbar.open > :not(.search):not(#filtersToggle) { width: 100%; }
+    .filter-group .filter-btn { flex: 1; }
+    .sort-select { width: 100%; min-height: 44px; font-size: 16px; }
+    .filter-btn, .unlock-button, .back-link, .search { min-height: 44px; }
+    .unlock-button { width: 100%; }
+    .pager .filter-btn { min-width: 44px; }
+    dialog { max-width: 96vw; max-height: 90vh; }
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Keep images hidden while downloading; only the spinner shows */
+  .preview-media .preview-current { transition: opacity 400ms ease; }
+  .preview-media:not(.is-loaded) img { opacity: 0; transition: none; }
+
+  .load-progress { position: absolute; z-index: 3; left: 20%; right: 20%; top: calc(50% + 30px); text-align: center; font: 500 0.8rem 'IBM Plex Mono', monospace; color: var(--muted); }
+  .load-progress i { display: block; height: 6px; margin-bottom: 6px; border-radius: 99px; background: rgba(255,255,255,0.15); overflow: hidden; }
+  .load-progress i::after { content: ''; display: block; height: 100%; width: var(--done, 0%); background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 150ms linear; }
+  .preview-media.is-loaded .load-progress { display: none; }
+
+  /* Navigation: one row, everything centred on the same line */
+  .toolbar { align-items: center; justify-content: flex-start; gap: 12px; padding: 12px; border-radius: 16px; }
+  .type-group, .sort-group { display: flex; align-items: center; gap: 10px; }
+  .toolbar .toolbar-label { margin: 0; white-space: nowrap; }
+  .toolbar .search, .toolbar .filter-btn, .toolbar .sort-select { height: 44px; min-height: 44px; }
+  .toolbar .search { flex: 1 1 260px; }
+  @media (max-width: 700px) {
+    .toolbar { padding: calc(8px + env(safe-area-inset-top)) 8px 8px; }
+    .toolbar .search { flex: 1 1 0; }
+    .type-group, .sort-group { flex-direction: column; align-items: stretch; gap: 6px; }
+    .sort-group::after { top: calc(100% - 22px); }
+  }
 </style>
 </head>
 <body>
@@ -452,7 +722,10 @@
   </header>
 
   <div class="toolbar">
-    <div>
+    <input class="search" id="search" type="search" placeholder="Search name, number or finder" aria-label="Search playmats">
+    <button class="filter-btn" id="filtersToggle" type="button" aria-expanded="false">Filters</button>
+    <button class="filter-btn" id="reload" type="button">Reload images</button>
+    <div class="type-group">
       <p class="toolbar-label">Filter by playmat type</p>
       <div class="filter-group" role="group" aria-label="Filter by type">
         <button class="filter-btn active" data-filter="all">All</button>
@@ -472,16 +745,46 @@
         <option value="date-asc">Date: Oldest first</option>
       </select>
     </div>
+    <div class="type-group" role="group" aria-label="Filter by unlock requirement">
+      <p class="toolbar-label">Unlock requirements</p>
+      <button class="filter-btn" id="knownRequirementsFilter" type="button" aria-pressed="false">Has known requirements</button>
+    </div>
   </div>
 
   <main class="grid" id="grid"></main>
+  <nav class="pager" id="pager" aria-label="Pages"></nav>
 </div>
 
 <dialog class="playmat-modal" id="playmatModal" aria-labelledby="modalTitle">
   <div class="modal-content">
+      <a class="modal-download" id="downloadPlaymat" href="#" download target="_blank" rel="noopener" aria-label="Download playmat image" title="Download playmat image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <path d="m7 10 5 5 5-5"></path>
+          <path d="M12 15V3"></path>
+        </svg>
+      </a>
     <button class="modal-close" id="modalClose" type="button" aria-label="Close playmat preview">&times;</button>
     <div class="modal-preview" id="modalPreview"></div>
     <h2 class="modal-title" id="modalTitle"></h2>
+    <p class="download-status" id="downloadStatus" role="status" hidden></p>
+  </div>
+</dialog>
+
+<dialog class="requirements-dialog" id="requirementsDialog" aria-labelledby="requirementsTitle">
+    <div class="requirements-content">
+    <button class="modal-close" id="requirementsClose" type="button" aria-label="Close unlock requirements">&times;</button>
+      <div class="details-visual"><img id="detailsImage" alt="" loading="lazy"></div>
+      <div class="details-info">
+        <p class="details-eyebrow">Playmat details</p>
+        <h2 class="requirements-title" id="requirementsTitle"></h2>
+        <div class="details-facts" id="requirementsFacts"></div>
+        <section class="details-requirement">
+          <h3>Unlock requirements</h3>
+          <p class="requirements-message" id="requirementsMessage"></p>
+        </section>
+        <div class="requirements-credit" id="requirementsCredit" hidden></div>
+      </div>
   </div>
 </dialog>
 
@@ -490,16 +793,27 @@
 
   const grid = document.getElementById('grid');
   const countEl = document.getElementById('count');
-  const buttons = document.querySelectorAll('.filter-btn');
+  const buttons = document.querySelectorAll('.filter-group [data-filter]');
   const sortSelect = document.getElementById('sortSelect');
   const modal = document.getElementById('playmatModal');
   const modalPreview = document.getElementById('modalPreview');
   const modalTitle = document.getElementById('modalTitle');
   const modalClose = document.getElementById('modalClose');
+  const downloadPlaymat = document.getElementById('downloadPlaymat');
+  const downloadStatus = document.getElementById('downloadStatus');
   const modalAnimationTimers = new Set();
+  const requirementsDialog = document.getElementById('requirementsDialog');
+  const requirementsTitle = document.getElementById('requirementsTitle');
+  const requirementsMessage = document.getElementById('requirementsMessage');
+  const requirementsCredit = document.getElementById('requirementsCredit');
+  const requirementsClose = document.getElementById('requirementsClose');
+  const detailsImage = document.getElementById('detailsImage');
+  const requirementsFacts = document.getElementById('requirementsFacts');
 
   let playmats = [];
+  let unlockRequirements = {};
   let currentFilter = 'all';
+  let knownRequirementsOnly = false;
   const animationTimers = new Set();
 
   async function load() {
@@ -513,6 +827,15 @@
       if (!Array.isArray(data)) throw new Error(data.error || 'The API returned an invalid response');
 
       playmats = data;
+      try {
+        const requirementsResponse = await fetch('playmat_unlock_requirements.json');
+        if (requirementsResponse.ok) {
+          const requirementsData = await requirementsResponse.json();
+          unlockRequirements = requirementsData.requirements || {};
+        }
+      } catch (error) {
+        console.warn('Could not load playmat unlock requirements:', error);
+      }
       render();
     } catch (error) {
       grid.innerHTML = `<div class="state">
@@ -523,14 +846,56 @@
     }
   }
 
+  const PER_PAGE = 12; // playmats per page
+  let page = Number(location.hash.replace('#page-', '')) || 1;
+  const search = document.getElementById('search');
+  const pager = document.getElementById('pager');
+
+  function renderPager(pages) {
+    pager.replaceChildren();
+    if (pages < 2) return;
+    const add = (label, target, disabled) => {
+      const button = document.createElement('button');
+      button.className = 'filter-btn' + (label === target && target === page ? ' active' : '');
+      button.textContent = label;
+      button.disabled = disabled;
+      button.onclick = () => {
+        page = target;
+        history.replaceState(null, '', '#page-' + page);
+        render();
+        window.scrollTo(0, 0);
+      };
+      pager.append(button);
+    };
+    add('‹ Prev', page - 1, page === 1);
+    for (let n = 1; n <= pages; n++) {
+      if (n === 1 || n === pages || Math.abs(n - page) <= 2) add(n, n, false);
+    }
+    add('Next ›', page + 1, page === pages);
+  }
+
+  // A new query string makes the browser download the file again
+  const fresh = src => src.replace(/[?&]r=\d+$/, '') + (src.replace(/[?&]r=\d+$/, '').includes('?') ? '&' : '?') + 'r=' + Date.now();
+
   function render() {
     const filtered = (currentFilter === 'all'
       ? [...playmats]
-      : playmats.filter(playmat => playmat.type === currentFilter));
+      : playmats.filter(playmat => playmat.type === currentFilter))
+      .filter(playmat => {
+        if (knownRequirementsOnly && !hasKnownRequirements(playmat)) return false;
+        const credit = unlockRequirements[String(playmat.id)] || {};
+        const finder = credit.creditType === 'x'
+          ? (credit.xName || '') + ' ' + (credit.xUrl || '')
+          : credit.discordName || playmat.finderName || '';
+        return `${playmat.id} ${playmat.name || ''} ${finder}`.toLowerCase().includes(search.value.trim().toLowerCase());
+      });
 
     const sortValue = sortSelect.value;
 
     filtered.sort((a, b) => {
+      const requirementOrder = Number(hasKnownRequirements(b)) - Number(hasKnownRequirements(a));
+      if (requirementOrder !== 0) return requirementOrder;
+
       if (sortValue === 'id-desc') {
         return Number(b.id) - Number(a.id);
       }
@@ -544,8 +909,8 @@
       }
 
       if (sortValue === 'date-desc' || sortValue === 'date-asc') {
-        const aTime = a.uploadedAt ? new Date(a.uploadedAt).getTime() : 0;
-        const bTime = b.uploadedAt ? new Date(b.uploadedAt).getTime() : 0;
+        const aTime = new Date(a.playmatDate || a.uploadedAt || 0).getTime();
+        const bTime = new Date(b.playmatDate || b.uploadedAt || 0).getTime();
         return sortValue === 'date-desc' ? bTime - aTime : aTime - bTime;
       }
 
@@ -557,15 +922,29 @@
     animationTimers.forEach(timer => clearInterval(timer));
     animationTimers.clear();
 
+    const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+    page = Math.min(Math.max(1, page), pages);
+    renderPager(pages);
+
     if (filtered.length === 0) {
       grid.innerHTML = `<div class="state">
         <p class="state-title">Nothing here yet</p>
-        <p>No ${currentFilter === 'all' ? '' : currentFilter + ' '}playmats have been uploaded.</p>
+        <p>No playmats match your search or filter.</p>
       </div>`;
       return;
     }
 
-    grid.replaceChildren(...filtered.map(buildCard));
+    grid.replaceChildren(...filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(buildCard));
+  }
+
+  function hasKnownRequirements(playmat) {
+    const requirement = unlockRequirements[String(playmat.id)] || {};
+    return String(requirement.message || playmat.requirement || '').trim() !== '';
+  }
+
+  function playmatDisplayTitle(playmat) {
+    const name = String(playmat.name || '').trim();
+    return playmat.nameUpdated && name ? `${name} Playmat` : `Playmat ${playmat.id}`;
   }
 
   function buildCard(playmat) {
@@ -575,6 +954,29 @@
 
     const frameImage = playmat.image || (playmat.frames && playmat.frames[0]) || '';
     const frames = Array.isArray(playmat.frames) ? playmat.frames : [];
+    const requirement = unlockRequirements[String(playmat.id)] || {};
+    const requirementMessage = String(requirement.message || playmat.requirement || '').trim();
+    const creditType = requirement.creditType || 'discord';
+    const finderName = creditType === 'x'
+      ? requirement.xName || getXHandle(requirement.xUrl)
+      : requirement.discordName || playmat.finderName || '';
+    const finderAvatar = creditType === 'x'
+      ? getSafeAvatarUrl(requirement.xAvatarUrl)
+      : getSafeAvatarUrl(requirement.avatarUrl || playmat.finderAvatar);
+    const finderUrl = creditType === 'x' ? getSafeXUrl(requirement.xUrl) : '';
+    const isObtainable = playmat.obtainable !== false;
+    const finderDetails = finderName ? `<div class="finder">
+          <span>${creditType === 'x' ? 'X account' : 'Found by'}</span>
+          <span class="finder-person">
+            ${finderAvatar ? `<img src="${escapeAttribute(finderAvatar)}" alt="${escapeAttribute(finderName)}'s avatar" loading="lazy">` : `<span class="finder-avatar-fallback" aria-hidden="true">${escapeHtml(finderName.slice(0, 2).toUpperCase())}</span>`}
+            <b>${escapeHtml(finderName)}</b>
+          </span>
+          ${finderUrl ? `<a href="${escapeAttribute(finderUrl)}" target="_blank" rel="noopener noreferrer">View on X.com</a>` : ''}
+        </div>` : finderUrl ? `<div class="finder"><span>Credit</span><a href="${escapeAttribute(finderUrl)}" target="_blank" rel="noopener noreferrer">View on X.com</a></div>` : '';
+    const unlockDetails = requirementMessage ? `
+        <p class="requirement ${isObtainable ? '' : 'locked'}"><strong>${isObtainable ? 'Unlock Requirements' : 'Not obtainable'}</strong>${escapeHtml(requirementMessage)}</p>
+        ${finderDetails}
+        <button class="unlock-button" type="button">Unlock Requirements</button>` : '';
 
     const frameHtml = frames.length > 1
       ? `<img class="preview-media-next preview-next" src="${escapeAttribute(frames[1])}" alt="" loading="lazy">`
@@ -584,16 +986,24 @@
       <div class="image-frame">
         <div class="preview-media" data-animated="${playmat.type === 'animated' ? '1' : '0'}">
           <span class="image-spinner" aria-label="Loading image"></span>
-          <img class="preview-image preview-current" src="${escapeAttribute(frameImage)}" alt="${escapeAttribute(playmat.name || 'Playmat ' + playmat.id)}" loading="lazy">
+          <img class="preview-image preview-current" data-src="${escapeAttribute(frameImage)}" alt="${escapeAttribute(playmatDisplayTitle(playmat))}">
           ${frameHtml}
         </div>
       </div>
-      <div class="content">
+      <button class="card-download" type="button" aria-label="Download ${escapeAttribute(playmatDisplayTitle(playmat))}" title="Download playmat image">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <path d="m7 10 5 5 5-5"></path>
+          <path d="M12 15V3"></path>
+        </svg>
+      </button>
+      <div class="content" role="group" tabindex="0" aria-label="${escapeAttribute(requirementMessage ? 'View details and unlock requirements for ' + playmatDisplayTitle(playmat) : 'View details for ' + playmatDisplayTitle(playmat))}">
         <div class="title-row">
-          <h2>Playmat ${escapeHtml(playmat.name || playmat.id)}</h2>
+          <h2>${escapeHtml(playmatDisplayTitle(playmat))}</h2>
           <span class="badge ${playmat.type === 'animated' ? 'animated' : 'static'}">${playmat.type === 'animated' ? 'Animated' : 'Static'}</span>
         </div>
-        <p class="meta">${playmat.type === 'animated' ? 'Auto-looping animation with a smooth fade between frames.' : 'Single PNG playmat.'}</p>
+        <p class="card-download-status" role="status" hidden></p>
+        ${unlockDetails}
       </div>`;
 
     const media = card.querySelector('.preview-media');
@@ -603,24 +1013,115 @@
       setupAnimation(media, frames);
     }
 
-    card.addEventListener('click', () => openPlaymatModal(playmat));
+    const imageFrame = card.querySelector('.image-frame');
+    imageFrame.setAttribute('role', 'button');
+    imageFrame.tabIndex = 0;
+    imageFrame.setAttribute('aria-label', 'Preview ' + playmatDisplayTitle(playmat));
+    imageFrame.addEventListener('click', () => openPlaymatModal(playmat));
+    imageFrame.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openPlaymatModal(playmat);
+      }
+    });
 
+    const cardDownload = card.querySelector('.card-download');
+    cardDownload.hidden = !frameImage;
+    cardDownload.addEventListener('click', () => {
+      downloadImage(frameImage, playmatDownloadName(playmat, frameImage), card.querySelector('.card-download-status'), cardDownload);
+    });
+
+    const content = card.querySelector('.content');
+    const openCardDetails = () => requirementMessage
+      ? openRequirements(playmat)
+      : openPlaymatModal(playmat);
+    content.addEventListener('click', event => {
+      if (event.target.closest('button, a')) return;
+      openCardDetails();
+    });
+    content.addEventListener('keydown', event => {
+      if (event.target === content && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        openCardDetails();
+      }
+    });
+
+    const unlockButton = card.querySelector('.unlock-button');
+    if (unlockButton) {
+      unlockButton.addEventListener('click', event => {
+        event.stopPropagation();
+        openRequirements(playmat);
+      });
+    }
     return card;
   }
 
+  // Retries a failed image twice, then shows a "Try again" button
   function setupImageLoading(media) {
-    const current = media.querySelector('.preview-current');
+    const image = media.querySelector('.preview-current');
+    const source = image.dataset.src;
+    const bar = document.createElement('div');
+    bar.className = 'load-progress';
+    bar.innerHTML = '<i></i><span></span>';
+    media.append(bar);
 
-    const finishLoading = () => {
-      media.classList.add('is-loaded');
+    const showProgress = percent => {
+      bar.style.setProperty('--done', percent + '%');
+      bar.querySelector('span').textContent = percent + '%';
     };
 
-    current.addEventListener('load', finishLoading, { once: true });
-    current.addEventListener('error', finishLoading, { once: true });
+    // Downloads the file while counting bytes, then hands it to the <img> from cache
+    const load = async url => {
+      showProgress(0);
+      try {
+        const response = await fetch(url);
+        const total = Number(response.headers.get('Content-Length'));
+        if (!response.ok || !response.body) throw new Error('No progress available');
+        if (!total) bar.querySelector('span').textContent = 'Loading…';
+        const reader = response.body.getReader();
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value.length;
+          if (total) showProgress(Math.min(99, Math.round(received / total * 100)));
+        }
+      } catch (error) {
+        bar.querySelector('span').textContent = 'Loading…'; // e.g. another host blocks fetch
+      }
+      image.src = url;
+    };
+    let retries = 2;
 
-    if (current.complete) {
-      finishLoading();
-    }
+    const loaded = () => {
+      const show = () => {
+        media.classList.add('is-loaded');
+        media.querySelector('.retry')?.remove();
+      };
+      image.decode().then(() => { showProgress(100); show(); }, show); // wait until the whole image is ready to draw
+    };
+    const failed = () => {
+      if (source && retries > 0) {
+        retries--;
+        setTimeout(() => load(fresh(source)), 1000);
+        return;
+      }
+      media.classList.add('is-loaded');
+      const box = document.createElement('div');
+      box.className = 'retry';
+      box.innerHTML = '<span>Image could not load</span><button class="filter-btn" type="button">Try again</button>';
+      box.querySelector('button').onclick = event => {
+        event.stopPropagation();
+        box.remove();
+        media.classList.remove('is-loaded');
+        load(fresh(source));
+      };
+      media.append(box);
+    };
+
+    image.addEventListener('load', loaded);
+    image.addEventListener('error', failed);
+    source ? load(source) : failed();
   }
 
   function openPlaymatModal(playmat) {
@@ -629,6 +1130,13 @@
 
     const frameImage = playmat.image || (playmat.frames && playmat.frames[0]) || '';
     const frames = Array.isArray(playmat.frames) ? playmat.frames : [];
+    downloadPlaymat.hidden = !frameImage;
+    downloadStatus.hidden = true;
+    downloadStatus.textContent = '';
+    if (frameImage) {
+      downloadPlaymat.href = frameImage;
+      downloadPlaymat.download = playmatDownloadName(playmat, frameImage);
+    }
     const frameHtml = frames.length > 1
       ? `<img class="preview-media-next preview-next" src="${escapeAttribute(frames[1])}" alt="" loading="lazy">`
       : '';
@@ -636,11 +1144,11 @@
     modalPreview.innerHTML = `
       <div class="preview-media" data-animated="${playmat.type === 'animated' ? '1' : '0'}">
         <span class="image-spinner" aria-label="Loading image"></span>
-        <img class="preview-image preview-current" src="${escapeAttribute(frameImage)}" alt="${escapeAttribute(playmat.name || 'Playmat ' + playmat.id)}" loading="eager">
+        <img class="preview-image preview-current" data-src="${escapeAttribute(frameImage)}" alt="${escapeAttribute(playmatDisplayTitle(playmat))}" loading="eager">
         ${frameHtml}
       </div>`;
 
-    modalTitle.textContent = 'Playmat ' + (playmat.name || playmat.id);
+    modalTitle.textContent = playmatDisplayTitle(playmat);
 
     const media = modalPreview.querySelector('.preview-media');
     setupImageLoading(media);
@@ -656,6 +1164,183 @@
     }
   }
 
+  function openRequirements(playmat) {
+    const requirement = unlockRequirements[String(playmat.id)] || {
+      message: playmat.requirement,
+      discordName: playmat.finderName,
+      avatarUrl: playmat.finderAvatar
+    };
+    const title = playmatDisplayTitle(playmat);
+
+    requirementsTitle.textContent = title;
+    requirementsMessage.textContent = requirement.message || 'Unlock requirement has not been added yet.';
+    requirementsCredit.replaceChildren();
+    requirementsFacts.replaceChildren();
+
+    const addFact = value => {
+      const fact = document.createElement('span');
+      fact.className = 'details-fact';
+      fact.textContent = value;
+      requirementsFacts.appendChild(fact);
+    };
+    addFact('Playmat #' + playmat.id);
+    addFact(playmat.type === 'animated' ? 'Animated' : 'Static');
+    if (playmat.playmatDate) addFact('Added ' + formatPlaymatDate(playmat.playmatDate));
+    if (playmat.type === 'animated' && Array.isArray(playmat.frames)) {
+      addFact(playmat.frames.length + ' frames');
+    }
+
+    const imageUrl = playmat.image || (Array.isArray(playmat.frames) ? playmat.frames[0] : '');
+    detailsImage.hidden = !imageUrl;
+    detailsImage.alt = title;
+    if (imageUrl) detailsImage.src = imageUrl;
+
+    const creditType = requirement.creditType || 'discord';
+    const finderName = creditType === 'discord'
+      ? requirement.discordName || playmat.finderName || ''
+      : requirement.xName || getXHandle(requirement.xUrl);
+    const avatarUrl = creditType === 'discord'
+      ? getSafeAvatarUrl(requirement.avatarUrl || playmat.finderAvatar)
+      : getSafeAvatarUrl(requirement.xAvatarUrl);
+    const xUrl = creditType === 'x' ? getSafeXUrl(requirement.xUrl) : '';
+    if (avatarUrl) {
+      const avatar = document.createElement('img');
+      avatar.className = 'requirements-avatar';
+      avatar.src = avatarUrl;
+      avatar.alt = '';
+      avatar.loading = 'lazy';
+      requirementsCredit.appendChild(avatar);
+    }
+
+    if (finderName) {
+      const creditLabel = document.createElement('span');
+      creditLabel.textContent = creditType === 'x'
+        ? 'X account '
+        : avatarUrl ? 'Found by ' : 'Requirement found by ';
+      const finder = document.createElement('strong');
+      finder.textContent = finderName;
+      creditLabel.appendChild(finder);
+      requirementsCredit.appendChild(creditLabel);
+    } else if (avatarUrl) {
+      const avatarLabel = document.createElement('span');
+      avatarLabel.textContent = 'Finder avatar';
+      requirementsCredit.appendChild(avatarLabel);
+    }
+    if (xUrl) {
+      const link = document.createElement('a');
+      link.href = xUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'View on X.com';
+      requirementsCredit.appendChild(link);
+    }
+    requirementsCredit.hidden = !xUrl && !avatarUrl && !finderName;
+
+    if (typeof requirementsDialog.showModal === 'function') {
+      requirementsDialog.showModal();
+    } else {
+      requirementsDialog.setAttribute('open', '');
+    }
+  }
+
+  function formatPlaymatDate(value) {
+    const date = new Date(String(value).slice(0, 10) + 'T00:00:00Z');
+    return Number.isNaN(date.getTime())
+      ? String(value)
+      : new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(date);
+  }
+
+  function playmatDownloadName(playmat, url) {
+    const name = String(playmat.name || playmat.id)
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || String(playmat.id);
+    const extension = new URL(url, window.location.href).pathname.match(/\.(png|jpe?g|webp|gif)$/i);
+    return `${name}-playmat-${playmat.id}${extension ? extension[0] : '.png'}`;
+  }
+
+  async function downloadImage(src, filename, status, trigger) {
+    if (!src || trigger.getAttribute('aria-busy') === 'true') return;
+    trigger.setAttribute('aria-busy', 'true');
+    status.hidden = false;
+    status.textContent = 'Preparing download…';
+
+    try {
+      const response = await fetch(src);
+      if (!response.ok) throw new Error('Image request failed with status ' + response.status + '.');
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      status.textContent = 'Download started.';
+    } catch (error) {
+      status.textContent = 'Could not download this image. ' + error.message;
+    } finally {
+      trigger.removeAttribute('aria-busy');
+    }
+  }
+
+  function getSafeAvatarUrl(value) {
+    if (!value) return '';
+
+    try {
+      const url = new URL(value, window.location.href);
+      return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function getSafeXUrl(value) {
+    if (!value) return '';
+
+    try {
+      const url = new URL(value, window.location.href);
+      return url.protocol === 'https:' && ['x.com', 'www.x.com'].includes(url.hostname.toLowerCase())
+        ? url.href
+        : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function getXHandle(value) {
+    const safeUrl = getSafeXUrl(value);
+    if (!safeUrl) return '';
+
+    const handle = new URL(safeUrl).pathname.split('/').filter(Boolean)[0] || '';
+    return /^[A-Za-z0-9_]{1,15}$/.test(handle) && !['i', 'home', 'explore', 'search', 'settings'].includes(handle.toLowerCase())
+      ? '@' + handle
+      : '';
+  }
+
+  function closeRequirements() {
+    if (typeof requirementsDialog.close === 'function') {
+      requirementsDialog.close();
+    } else {
+      requirementsDialog.removeAttribute('open');
+    }
+  }
+
+  requirementsClose.addEventListener('click', closeRequirements);
+  requirementsDialog.addEventListener('click', event => {
+    if (event.target === requirementsDialog) closeRequirements();
+  });
+  requirementsDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeRequirements();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && requirementsDialog.open) {
+      closeRequirements();
+    }
+  });
+
   function closePlaymatModal() {
     modalAnimationTimers.forEach(timer => clearInterval(timer));
     modalAnimationTimers.clear();
@@ -670,6 +1355,11 @@
   }
 
   modalClose.addEventListener('click', closePlaymatModal);
+
+  downloadPlaymat.addEventListener('click', event => {
+    event.preventDefault();
+    downloadImage(downloadPlaymat.href, downloadPlaymat.download, downloadStatus, downloadPlaymat);
+  });
 
   modal.addEventListener('click', event => {
     if (event.target === modal) {
@@ -705,7 +1395,7 @@
     let isBusy = false;
 
     const showNextFrame = async () => {
-      if (isBusy) return;
+      if (isBusy || document.hidden || !media.classList.contains('is-loaded') || media.querySelector('.retry')) return;
       isBusy = true;
 
       const nextIndex = (index + 1) % frames.length;
@@ -714,7 +1404,8 @@
       try {
         await next.decode(); // wait until the frame is ready to paint
       } catch (error) {
-        index = nextIndex; // skip a broken frame
+        frames[nextIndex] = fresh(frames[nextIndex]); // download it again next time round
+        index = nextIndex; // skip it for now
         isBusy = false;
         return;
       }
@@ -747,11 +1438,34 @@
     button.addEventListener('click', () => {
       buttons.forEach(item => item.classList.toggle('active', item === button));
       currentFilter = button.dataset.filter || 'all';
+      page = 1;
       render();
     });
   });
 
-  sortSelect.addEventListener('change', render);
+  const filtersToggle = document.getElementById('filtersToggle');
+  filtersToggle.addEventListener('click', () => {
+    const open = document.querySelector('.toolbar').classList.toggle('open');
+    filtersToggle.setAttribute('aria-expanded', open);
+    filtersToggle.textContent = open ? 'Done' : 'Filters';
+  });
+  const knownRequirementsFilter = document.getElementById('knownRequirementsFilter');
+  knownRequirementsFilter.addEventListener('click', () => {
+    knownRequirementsOnly = !knownRequirementsOnly;
+    knownRequirementsFilter.classList.toggle('active', knownRequirementsOnly);
+    knownRequirementsFilter.setAttribute('aria-pressed', String(knownRequirementsOnly));
+    page = 1;
+    render();
+  });
+  sortSelect.addEventListener('change', () => { page = 1; render(); });
+  search.addEventListener('input', () => { page = 1; render(); });
+  document.getElementById('reload').addEventListener('click', () => {
+    playmats.forEach(mat => {
+      if (mat.image) mat.image = fresh(mat.image);
+      if (mat.frames) mat.frames = mat.frames.map(fresh);
+    });
+    render();
+  });
 
   function escapeHtml(value) {
     const element = document.createElement('div');
