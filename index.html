@@ -97,6 +97,29 @@
         .text-4 { color: #4da3ff !important; text-shadow: 0 0 4px #4da3ff; }
         @media (prefers-reduced-motion: reduce) { .foil-frame { animation: none !important; } }
     </style>
+<style>
+    body { background: radial-gradient(circle at top, #1b2b45, #0b111c 60%) fixed !important; }
+    .card { border-radius: 16px; }
+    .card.bg-secondary { background-color: #1a2438 !important; }
+    .btn { border-radius: 10px; }
+    #mobileTabs { display: none; }
+    @media (max-width: 767.98px) {
+        body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+        .container { padding-left: 10px; padding-right: 10px; }
+        .card-body { padding: 12px !important; }
+        .sticky-top { position: static !important; }
+        #resultsGrid { max-height: none !important; overflow: visible !important; }
+        input, select, textarea { font-size: 16px !important; }
+        .btn, .form-control, .form-select { min-height: 44px; }
+        /* One panel at a time, switched by the bottom bar */
+        body[data-view="search"] .view-decks, body[data-view="decks"] .view-search { display: none; }
+        #mobileTabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1500; gap: 8px; background: #111a2b; border-top: 2px solid #ffc107; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+        #mobileTabs button { flex: 1; font-weight: 700; }
+        /* Popups open as full-width bottom sheets */
+        #altModal, #importModal, #lookupModal, #foilModal { align-items: flex-end !important; padding: 0 !important; }
+        #altModal > div, #importModal > div, #lookupModal > div, #foilModal > div { max-width: 100% !important; max-height: 92dvh !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+    }
+</style>
 </head>
 <body class="bg-dark text-white min-vh-100">
 
@@ -215,6 +238,9 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
 
     <div id="altModal" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-black bg-opacity-90 d-flex align-items-center justify-content-center p-3 overflow-auto" style="z-index: 2000;">
         <div class="bg-dark rounded-4 w-100" style="max-width:900px; max-height:90vh; display:flex; flex-direction:column;">
@@ -1152,8 +1178,9 @@
 
             const pairs = deck.map(card => {
                 const cardId = card.konami_id || card.misc_info?.[0]?.konami_id || card.id
-                const rarityId = (card.foilRarity || 0).toString(16).padStart(2, '0').toUpperCase()
-                return `{ ${cardId}, 0x${rarityId} }`
+                const foilHex = generateFoilHex(card.stampId, card.textColor, card.rimColor, card.foilRarity)
+                const fullHex = foilHex === '0' ? '0x00' : foilHex
+                return `{ ${cardId}, ${fullHex} }`
             })
 
             const text = pairs.join(',\n')
@@ -1213,5 +1240,41 @@
             }, 500)
         }
     </script>
+<nav id="mobileTabs" aria-label="Sections">
+    <button type="button" class="btn" data-view="search">🔍 Search</button>
+    <button type="button" class="btn" data-view="decks" aria-label="My Decks">
+        📕 Decks <span id="mobileDeckCounts" class="small text-nowrap" aria-hidden="true">M 0/60 · E 0/15</span>
+    </button>
+</nav>
+<script>
+(() => {
+    const columns = document.querySelector('#resultsGrid').closest('.container > .row').children
+    columns[0].classList.add('view-search')
+    columns[1].classList.add('view-decks')
+    const tabs = [...document.querySelectorAll('#mobileTabs button')]
+    const show = view => {
+        document.body.dataset.view = view
+        tabs.forEach(t => {
+            t.className = 'btn ' + (t.dataset.view === view ? 'btn-warning' : 'btn-outline-light')
+            t.setAttribute('aria-pressed', t.dataset.view === view)
+        })
+    }
+    tabs.forEach(t => t.onclick = () => { show(t.dataset.view); window.scrollTo(0, 0) })
+
+    const mainCount = document.getElementById('mainCount')
+    const extraCount = document.getElementById('extraCount')
+    const countsLabel = document.getElementById('mobileDeckCounts')
+    const label = () => {
+        const main = mainCount.textContent.replace(/\s+/g, '')
+        const extra = extraCount.textContent.replace(/\s+/g, '')
+        countsLabel.textContent = `M ${main} · E ${extra}`
+        tabs[1].setAttribute('aria-label', `My Decks: Main Deck ${mainCount.textContent}, Extra Deck ${extraCount.textContent}`)
+    }
+    const countObserver = new MutationObserver(label)
+    ;[mainCount, extraCount].forEach(count => countObserver.observe(count, { childList: true, characterData: true, subtree: true }))
+    label()
+    show('search')
+})()
+</script>
 </body>
 </html>
