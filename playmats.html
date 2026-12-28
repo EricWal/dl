@@ -656,7 +656,9 @@
   .search { flex: 1; min-width: 180px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel-2); color: var(--text); font: inherit; }
   .pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
   .pager .filter-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
-  .retry { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--panel-2); color: var(--muted); font-size: 0.85rem; }
+  .retry { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: auto; padding: 14px; background: var(--panel-2); color: var(--muted); font-size: 0.85rem; text-align: center; }
+  .retry-detail { max-width: 100%; margin: 0; overflow-wrap: anywhere; font: 0.75rem/1.4 'IBM Plex Mono', monospace; }
+  .retry-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   @media (max-width: 700px) {
     .toolbar { position: static; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1007,7 +1009,7 @@
       </div>`;
 
     const media = card.querySelector('.preview-media');
-    setupImageLoading(media);
+    setupImageLoading(media, playmat);
 
     if (playmat.type === 'animated' && frames.length > 1) {
       setupAnimation(media, frames);
@@ -1056,14 +1058,17 @@
     return card;
   }
 
-  // Retries a failed image twice, then shows a "Try again" button
-  function setupImageLoading(media) {
+  // Retries a failed image twice, then shows diagnostic details and a copy action.
+  function setupImageLoading(media, playmat) {
     const image = media.querySelector('.preview-current');
     const source = image.dataset.src;
     const bar = document.createElement('div');
     bar.className = 'load-progress';
     bar.innerHTML = '<i></i><span></span>';
     media.append(bar);
+    let lastError = 'The image element failed to load.';
+    let lastHttpStatus = '';
+    let lastContentType = '';
 
     const showProgress = percent => {
       bar.style.setProperty('--done', percent + '%');
@@ -1076,7 +1081,18 @@
       try {
         const response = await fetch(url);
         const total = Number(response.headers.get('Content-Length'));
-        if (!response.ok || !response.body) throw new Error('No progress available');
+        lastHttpStatus = 'HTTP ' + response.status + (response.statusText ? ' ' + response.statusText : '');
+        lastContentType = response.headers.get('Content-Type') || 'not provided';
+        if (!response.ok) {
+          lastError = lastHttpStatus;
+          image.src = url;
+          return;
+        }
+        if (!response.body) {
+          lastError = 'The server returned a response without a readable body.';
+          image.src = url;
+          return;
+        }
         if (!total) bar.querySelector('span').textContent = 'Loading…';
         const reader = response.body.getReader();
         let received = 0;
@@ -1087,7 +1103,8 @@
           if (total) showProgress(Math.min(99, Math.round(received / total * 100)));
         }
       } catch (error) {
-        bar.querySelector('span').textContent = 'Loading…'; // e.g. another host blocks fetch
+        lastError = (error.name || 'Request error') + ': ' + (error.message || 'The browser could not fetch the image.');
+        bar.querySelector('span').textContent = 'Loading…';
       }
       image.src = url;
     };
@@ -1098,7 +1115,10 @@
         media.classList.add('is-loaded');
         media.querySelector('.retry')?.remove();
       };
-      image.decode().then(() => { showProgress(100); show(); }, show); // wait until the whole image is ready to draw
+      image.decode().then(() => { showProgress(100); show(); }, () => {
+        lastError = 'The browser received the image but could not decode it. The file may be invalid or unsupported.';
+        failed();
+      });
     };
     const failed = () => {
       if (source && retries > 0) {
@@ -1109,11 +1129,71 @@
       media.classList.add('is-loaded');
       const box = document.createElement('div');
       box.className = 'retry';
-      box.innerHTML = '<span>Image could not load</span><button class="filter-btn" type="button">Try again</button>';
-      box.querySelector('button').onclick = event => {
+      const title = document.createElement('strong');
+      title.textContent = 'Image could not load';
+      const detail = document.createElement('p');
+      detail.className = 'retry-detail';
+      detail.textContent = lastError;
+      const actions = document.createElement('div');
+      actions.className = 'retry-actions';
+      const copyButton = document.createElement('button');
+      copyButton.className = 'filter-btn';
+      copyButton.type = 'button';
+      copyButton.textContent = 'Copy error';
+      const retryButton = document.createElement('button');
+      retryButton.className = 'filter-btn';
+      retryButton.type = 'button';
+      retryButton.textContent = 'Try again';
+      actions.append(copyButton, retryButton);
+      box.append(title, detail, actions);
+      copyButton.onclick = async event => {
+        event.stopPropagation();
+        const imageUrl = (() => {
+          try {
+            const url = new URL(source, window.location.href);
+            return url.origin + url.pathname;
+          } catch (error) {
+            return '[invalid image URL]';
+          }
+        })();
+        const report = [
+          'Playmat image failed to load',
+          'Playmat: ' + playmatDisplayTitle(playmat) + ' (#' + playmat.id + ')',
+          'Image URL: ' + imageUrl,
+          'Error: ' + lastError,
+          lastHttpStatus ? 'Response: ' + lastHttpStatus : '',
+          lastContentType ? 'Content type: ' + lastContentType : '',
+          'Page: ' + window.location.origin + window.location.pathname
+        ].filter(Boolean).join('\n');
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(report);
+          } else {
+            const textarea = document.createElement('textarea');
+            textarea.value = report;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            const copied = document.execCommand('copy');
+            textarea.remove();
+            if (!copied) throw new Error('Clipboard access was denied.');
+          }
+          copyButton.textContent = 'Copied';
+        } catch (error) {
+          copyButton.textContent = 'Copy failed';
+          detail.textContent = lastError + ' Clipboard error: ' + error.message;
+        }
+      };
+      retryButton.onclick = event => {
         event.stopPropagation();
         box.remove();
         media.classList.remove('is-loaded');
+        retries = 2;
+        lastError = 'The image element failed to load.';
+        lastHttpStatus = '';
+        lastContentType = '';
         load(fresh(source));
       };
       media.append(box);
@@ -1151,7 +1231,7 @@
     modalTitle.textContent = playmatDisplayTitle(playmat);
 
     const media = modalPreview.querySelector('.preview-media');
-    setupImageLoading(media);
+    setupImageLoading(media, playmat);
 
     if (playmat.type === 'animated' && frames.length > 1) {
       setupAnimation(media, frames, modalAnimationTimers);
