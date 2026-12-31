@@ -13,6 +13,10 @@
         .header-font { font-family: 'Press Start 2P', cursive; }
         .result-card:hover { transform: translateY(-6px); }
         .deck-card:hover { transform: scale(1.03); }
+        #relatedModal > div { border: 1px solid #ffc10766; overflow: hidden; }
+        #relatedCardsGrid .related-artwork { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #101725; }
+        #relatedCardsGrid .artwork-navigation { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        #relatedCardsGrid .artwork-navigation button { min-width: 32px; padding: 2px 6px; }
         .dropdown-menu {
             max-height: 300px;
             overflow-y: auto;
@@ -103,10 +107,18 @@
     .card.bg-secondary { background-color: #1a2438 !important; }
     .btn { border-radius: 10px; }
     #mobileTabs { display: none; }
+    #resultsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+    #resultsGrid > .col { width: auto; max-width: none; flex: none; padding: 0; }
+    #resultsGrid > .col-12 { grid-column: 1 / -1; }
+    #resultsGrid .result-card > .card-img-top { display: block; width: 100%; height: 145px; object-fit: contain; background: #101725; }
     @media (max-width: 767.98px) {
         body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
         .container { padding-left: 10px; padding-right: 10px; }
         .card-body { padding: 12px !important; }
+        #resultsGrid .result-card .card-body { padding: 8px !important; }
+        #resultsGrid .result-card .card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; white-space: normal; min-height: 2.4em; }
+        #resultsGrid .result-card .mt-auto.d-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem !important; }
+        #resultsGrid .result-card .mt-auto .btn { min-width: 0; min-height: 38px; padding: .2rem .15rem !important; font-size: .62rem !important; white-space: nowrap; }
         .sticky-top { position: static !important; }
         #resultsGrid { max-height: none !important; overflow: visible !important; }
         input, select, textarea { font-size: 16px !important; }
@@ -116,9 +128,57 @@
         #mobileTabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1500; gap: 8px; background: #111a2b; border-top: 2px solid #ffc107; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
         #mobileTabs button { flex: 1; font-weight: 700; }
         /* Popups open as full-width bottom sheets */
-        #altModal, #importModal, #lookupModal, #foilModal { align-items: flex-end !important; padding: 0 !important; }
-        #altModal > div, #importModal > div, #lookupModal > div, #foilModal > div { max-width: 100% !important; max-height: 92dvh !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+        #altModal, #relatedModal, #importModal, #lookupModal, #foilModal { align-items: flex-end !important; padding: 0 !important; }
+        #altModal > div, #relatedModal > div, #importModal > div, #lookupModal > div, #foilModal > div { max-width: 100% !important; max-height: 92dvh !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
     }
+    @media (min-width: 576px) { #resultsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 768px) { #resultsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 992px) { #resultsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 1200px) { #resultsGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+</style>
+<style>
+    #altModal > div { border: 1px solid #ffc10766; overflow: hidden; }
+    #altModal .modal-header-responsive { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #ffffff1f; }
+    #altModal #modalTitle { margin: 0; overflow-wrap: anywhere; }
+    #altModal .btn-close-modal { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+    #altContent { padding: 16px !important; min-height: 0; }
+    .alt-info { color: #a9b5ca; font-size: .9rem; }
+    .alt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+    .alt-tile { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; background: #1a2438; }
+    .alt-art { padding: 0; border: 0; background: none; cursor: zoom-in; }
+    .alt-art img { width: 100%; aspect-ratio: 59 / 86; object-fit: contain; }
+    .alt-code { border: 1px dashed #ffffff40; border-radius: 8px; background: none; color: #fff; padding: 6px; font-size: .85rem; }
+    #artZoom { padding: 10px; border: 0; border-radius: 14px; background: #0b111c; color: #a9b5ca; text-align: center; }
+    #artZoom::backdrop { background: #000d; }
+    #artZoom img { display: block; max-width: 88vw; max-height: 82vh; }
+    #toast { z-index: 3000; }
+    @media (max-width: 575.98px) {
+        .alt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .alt-tile { padding: 6px; }
+        #altContent { padding: 10px !important; }
+    }
+</style>
+<style>#altModal { z-index: 2002 !important; } /* opens above Related Cards */</style>
+<style>
+    #resultsGrid img, #relatedCardsGrid img, .deck-card img { cursor: pointer; }
+    #cardViewer { width: min(760px, 96vw); max-height: 92dvh; padding: 0; border: 1px solid #ffc10766; border-radius: 16px; background: #121a2a; color: #fff; }
+    #cardViewer::backdrop { background: #000d; }
+    .viewer-body { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 16px; padding: 16px; }
+    .viewer-body img { width: 100%; border-radius: 8px; }
+    .viewer-text { white-space: pre-line; color: #c3cde0; font-size: .95rem; }
+    .viewer-actions { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #121a2a; border-top: 1px solid #ffffff1f; }
+    .viewer-actions .btn { min-height: 46px; }
+    .viewer-actions .wide { grid-column: 1 / -1; }
+    @media (max-width: 767.98px) {
+        #cardViewer { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+        .viewer-body { grid-template-columns: 1fr; }
+        .viewer-body img { max-width: 260px; margin: 0 auto; display: block; }
+        /* Two buttons per row so card tiles stay short */
+        #resultsGrid .card-body .d-grid, #relatedCardsGrid .card-body .d-grid { grid-template-columns: 1fr 1fr; }
+        #resultsGrid .btn, #relatedCardsGrid .btn { min-height: 40px; padding: 4px; font-size: .75rem !important; }
+        #relatedContent { padding: 8px !important; }
+    }
+    @media (max-width: 340px) { #resultsGrid > .col, #relatedCardsGrid > .col { width: 100%; } }
 </style>
 </head>
 <body class="bg-dark text-white min-vh-100">
@@ -252,6 +312,20 @@
         </div>
     </div>
 
+    <div id="relatedModal" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-black bg-opacity-90 d-flex align-items-center justify-content-center p-3 overflow-auto" style="z-index: 2001;" role="dialog" aria-modal="true" aria-labelledby="relatedTitle">
+        <div class="bg-dark rounded-4 w-100" style="max-width:1000px; max-height:90vh; display:flex; flex-direction:column;">
+            <div class="modal-header-responsive sticky-top">
+                <h3 id="relatedTitle" class="h5 text-white mb-0"></h3>
+                <button onclick="closeRelatedCards()" class="btn btn-outline-light btn-sm btn-close-modal" type="button" aria-label="Close related cards">✕</button>
+            </div>
+            <div id="relatedContent" class="p-3 overflow-auto">
+                <div id="relatedCardsGrid" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="artZoom" onclick="this.close()" aria-label="Enlarged artwork"><img src="" alt="Enlarged artwork"><small>Tap anywhere to close</small></dialog>
+
     <div id="toast" class="d-none position-fixed bottom-0 end-0 m-4 bg-success text-white px-4 py-3 rounded-3 shadow-lg"></div>
 
     <div id="importModal" class="d-none position-fixed top-0 start-0 w-100 h-100 bg-black bg-opacity-90 d-flex align-items-center justify-content-center p-3" style="z-index: 2000;">
@@ -262,8 +336,8 @@
             </div>
             <div class="p-4 overflow-auto">
                 <div class="mb-3">
-                    <label class="form-label text-white">Paste Konami IDs</label>
-                    <textarea id="importCardIds" class="form-control form-control-sm bg-secondary text-white border-0" rows="6" placeholder="Format 1: 4844,5000,5001&#10;Format 2: 4,844;5,000;5,001&#10;Format 3: 4,844 5,000 5,001&#10;Or each ID on a new line"></textarea>
+                    <label class="form-label text-white">Paste Konami IDs or Pairs IDs</label>
+                    <textarea id="importCardIds" class="form-control form-control-sm bg-secondary text-white border-0" rows="6" placeholder="Pairs: { 4041, 0x0003000D },&#10;Format 1: 4844,5000,5001&#10;Format 2: 4,844;5,000;5,001&#10;Format 3: 4,844 5,000 5,001&#10;Or each ID on a new line"></textarea>
                 </div>
                 <small class="text-muted d-block mb-4">🔍 Auto-detects format: comma-separated (4844,5000), semicolon-separated (4,844;5,000), space-separated, or new lines. Automatically removes thousand separators.</small>
                 <div class="d-grid gap-2">
@@ -432,6 +506,7 @@
         let currentResults = []
         let currentPage = 1
         const cardsPerPage = 8
+        const relatedCardsCache = new Map()
         const foilNames = ['None', 'Glossy', 'Prismatic', 'Legendary Prismatic', 'Aurora', 'Crystal']
         const foilColors = ['#6c757d', '#ffd700', '#00ffff', '#9d4edd', '#ff006e', '#00b4d8']
         const rimColorMap = {
@@ -640,7 +715,7 @@
                     paginationHTML += `<button onclick="nextPage()" class="btn btn-sm btn-outline-warning ms-2">Next →</button>`
                 }
                 paginationHTML += `</div></div>`
-                grid.innerHTML += paginationHTML
+                grid.insertAdjacentHTML('beforeend', paginationHTML)
             }
         }
 
@@ -670,22 +745,229 @@
 
                 const cardDiv = document.createElement('div')
                 cardDiv.className = 'result-card card bg-dark text-white h-100 shadow-sm'
+                cardDiv.cardData = card
                 cardDiv.innerHTML = `
                     <img src="${img}" class="card-img-top img-fluid" alt="${card.name}">
                     <div class="card-body p-2 d-flex flex-column">
                         <h3 class="card-title small text-truncate mb-1">${card.name}</h3>
+                        ${card.card_images?.length > 1 ? `<span class="badge bg-warning text-dark align-self-start mb-1">🎨 ${card.card_images.length} artworks</span>` : ''}
                         <p class="card-text text-muted text-truncate" style="font-size:0.75rem;">${card.type}</p>
                         <div class="mt-auto d-grid gap-1">
                             <button onclick="addToDeck('main', ${card.id}); event.stopImmediatePropagation()" class="btn btn-warning btn-sm py-1" style="font-size:0.7rem;">+ MAIN</button>
                             <button onclick="addToDeck('extra', ${card.id}); event.stopImmediatePropagation()" class="btn btn-sm text-white py-1" style="background:#7c3aed; font-size:0.7rem;">+ EXTRA</button>
+                            <button type="button" data-related-card class="btn btn-outline-info btn-sm py-1" style="font-size:0.7rem;">Related</button>
                             <button onclick="showAltArtworks('${card.name.replace(/'/g, "\\'")}'); event.stopImmediatePropagation()" class="btn btn-outline-light btn-sm py-1" style="font-size:0.7rem;">👁 Alt</button>
                         </div>
                     </div>
                 `
+                const relatedButton = cardDiv.querySelector('[data-related-card]')
+                relatedButton.classList.add('d-none')
+                relatedButton.disabled = true
+                relatedButton.addEventListener('click', event => {
+                    event.stopPropagation()
+                    showRelatedCards(card)
+                })
+
+                getRelatedCards(card).then(found => {
+                    if (!cardDiv.isConnected) return
+                    relatedButton.disabled = false
+                    relatedButton.classList.toggle('d-none', found.cards.length === 0)
+                }).catch(error => {
+                    console.warn('Could not check related cards:', error)
+                    if (!cardDiv.isConnected) return
+                    relatedButton.disabled = false
+                    relatedButton.classList.remove('d-none')
+                })
+
                 col.appendChild(cardDiv)
                 grid.appendChild(col)
             })
         }
+
+        let relatedRequest = 0
+
+        // Tries the archetype, then cards named in the text, similar names, and finally similar monsters
+        async function findRelatedCards(card) {
+            const get = async query => {
+                const response = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?${query}&misc=yes`)
+                if (response.status === 400) return [] // the database's "no match" answer
+                if (!response.ok) throw new Error('Related-card request failed')
+                return (await response.json()).data || []
+            }
+            const others = list => list.filter(other => other.name !== card.name)
+            const enc = encodeURIComponent
+
+            if (card.archetype) {
+                const cards = others(await get(`archetype=${enc(card.archetype)}`))
+                if (cards.length) return { label: `Archetype: ${card.archetype}`, cards }
+            }
+
+            const quoted = [...new Set([...(card.desc || '').matchAll(/"([^"]+)"/g)].map(m => m[1]))].slice(0, 6)
+            const named = (await Promise.all(quoted.map(async name => {
+                const exact = await get(`name=${enc(name)}`)
+                return exact.length ? exact : (await get(`archetype=${enc(name)}`)).slice(0, 12)
+            }))).flat()
+            const unique = [...new Map(others(named).map(c => [c.id, c])).values()]
+            if (unique.length) return { label: 'Mentioned in card text', cards: unique }
+
+            const similar = others(await get(`fname=${enc(card.name)}`))
+            if (similar.length) return { label: 'Similar names', cards: similar }
+
+            if (card.attribute && card.race) {
+                const cards = others(await get(`attribute=${enc(card.attribute)}&race=${enc(card.race)}&num=31&offset=0`))
+                return { label: `Same type: ${card.attribute} ${card.race}`, cards }
+            }
+            return { label: 'Related cards', cards: [] }
+        }
+
+        async function showRelatedCards(card) {
+            const modal = document.getElementById('relatedModal')
+            const title = document.getElementById('relatedTitle')
+            const content = document.getElementById('relatedContent')
+            const archetype = String(card.archetype || '').trim()
+            const queryKey = archetype ? `archetype:${archetype}` : `fname:${card.name}`
+            const query = archetype
+                ? `archetype=${encodeURIComponent(archetype)}`
+                : `fname=${encodeURIComponent(card.name)}`
+
+            const request = ++relatedRequest // a newer click replaces older, slower ones
+            title.textContent = `Related Cards · ${card.name}`
+            content.innerHTML = '<div class="text-center py-5 text-muted">Loading related cards...</div>'
+            modal.classList.remove('d-none')
+
+            try {
+                const found = await getRelatedCards(card)
+                if (request !== relatedRequest) return
+                title.textContent = `${found.label} · ${card.name}`
+                const relatedCards = found.cards
+
+                if (relatedCards.length === 0) {
+                    content.innerHTML = '<div class="text-center py-5 text-muted">No related cards were found for this card.</div>'
+                    return
+                }
+
+                const visibleCards = relatedCards.slice(0, 30)
+                const resultGrid = document.createElement('div')
+                resultGrid.id = 'relatedCardsGrid'
+                resultGrid.className = 'row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-2'
+
+                visibleCards.forEach(relatedCard => {
+                    const col = document.createElement('div')
+                    col.className = 'col'
+                    const cardElement = document.createElement('div')
+                    cardElement.className = 'related-card card bg-secondary text-white h-100'
+                    cardElement.cardData = relatedCard
+
+                    const artworks = Array.isArray(relatedCard.card_images) ? relatedCard.card_images : []
+                    let artworkIndex = 0
+                    const image = document.createElement('img')
+                    image.className = 'related-artwork'
+                    image.alt = relatedCard.name || 'Related card'
+                    image.loading = 'lazy'
+                    image.src = artworks[0]?.image_url_small || artworks[0]?.image_url || ''
+
+                    const body = document.createElement('div')
+                    body.className = 'card-body p-2 d-flex flex-column gap-2'
+                    const name = document.createElement('h4')
+                    name.className = 'small text-white mb-0'
+                    name.textContent = relatedCard.name || 'Unnamed card'
+
+                    const actions = document.createElement('div')
+                    actions.className = 'mt-auto d-grid gap-1'
+                    if (artworks.length > 1) {
+                        const navigation = document.createElement('div')
+                        navigation.className = 'artwork-navigation'
+                        const previousButton = document.createElement('button')
+                        previousButton.type = 'button'
+                        previousButton.className = 'btn btn-sm btn-outline-light'
+                        previousButton.textContent = '‹'
+                        previousButton.setAttribute('aria-label', 'Previous artwork')
+                        const artworkCount = document.createElement('span')
+                        artworkCount.className = 'small text-muted text-center'
+                        artworkCount.textContent = `Artwork 1 / ${artworks.length}`
+                        const nextButton = document.createElement('button')
+                        nextButton.type = 'button'
+                        nextButton.className = 'btn btn-sm btn-outline-light'
+                        nextButton.textContent = '›'
+                        nextButton.setAttribute('aria-label', 'Next artwork')
+
+                        const changeArtwork = direction => {
+                            artworkIndex = (artworkIndex + direction + artworks.length) % artworks.length
+                            const artwork = artworks[artworkIndex]
+                            image.src = artwork.image_url_small || artwork.image_url || ''
+                            artworkCount.textContent = `Artwork ${artworkIndex + 1} / ${artworks.length}`
+                        }
+
+                        previousButton.addEventListener('click', () => changeArtwork(-1))
+                        nextButton.addEventListener('click', () => changeArtwork(1))
+                        navigation.append(previousButton, artworkCount, nextButton)
+                        body.appendChild(navigation)
+                    }
+                    const mainButton = document.createElement('button')
+                    mainButton.className = 'btn btn-warning btn-sm py-1'
+                    mainButton.textContent = '+ MAIN'
+                    mainButton.addEventListener('click', () => addToDeck('main', artworks[artworkIndex]?.id || relatedCard.id))
+                    const extraButton = document.createElement('button')
+                    extraButton.className = 'btn btn-sm text-white py-1'
+                    extraButton.style.background = '#7c3aed'
+                    extraButton.textContent = '+ EXTRA'
+                    extraButton.addEventListener('click', () => addToDeck('extra', artworks[artworkIndex]?.id || relatedCard.id))
+
+                    actions.append(mainButton, extraButton)
+                    if (artworks.length > 1) {
+                        const badge = document.createElement('span')
+                        badge.className = 'badge bg-warning text-dark align-self-start'
+                        badge.textContent = `🎨 ${artworks.length} artworks`
+                        body.appendChild(badge)
+                        const altButton = document.createElement('button')
+                        altButton.type = 'button'
+                        altButton.className = 'btn btn-outline-light btn-sm py-1'
+                        altButton.textContent = 'View Alt Art'
+                        altButton.addEventListener('click', () => showAltArtworks(relatedCard.name))
+                        actions.appendChild(altButton)
+                    }
+                    body.append(name, actions)
+                    cardElement.append(image, body)
+                    col.appendChild(cardElement)
+                    resultGrid.appendChild(col)
+                })
+
+                const count = document.createElement('p')
+                count.className = 'small text-muted mb-2'
+                count.textContent = relatedCards.length > visibleCards.length
+                    ? `Showing ${visibleCards.length} of ${relatedCards.length} related cards.`
+                    : `${visibleCards.length} related cards.`
+                content.replaceChildren(count, resultGrid)
+            } catch (error) {
+                console.error(error)
+                content.innerHTML = '<div class="text-center py-5 text-danger">Could not load related cards. Try again later.</div>'
+            }
+        }
+
+        async function getRelatedCards(card) {
+            if (relatedCardsCache.has(card.id)) {
+                return relatedCardsCache.get(card.id)
+            }
+
+            const found = await findRelatedCards(card)
+            relatedCardsCache.set(card.id, found)
+            return found
+        }
+
+        function closeRelatedCards() {
+            document.getElementById('relatedModal').classList.add('d-none')
+            document.getElementById('relatedContent').innerHTML = '<div id="relatedCardsGrid" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-2"></div>'
+        }
+
+        document.getElementById('relatedModal').addEventListener('click', event => {
+            if (event.target.id === 'relatedModal') closeRelatedCards()
+        })
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !document.getElementById('relatedModal').classList.contains('d-none') && document.getElementById('altModal').classList.contains('d-none')) {
+                closeRelatedCards()
+            }
+        })
 
         async function addToDeck(deckType, passcode) {
             try {
@@ -697,6 +979,14 @@
                     showToast('Card not found', 'red')
                     return
                 }
+
+                // Keep the chosen artwork and its own Konami ID
+                const art = card.card_images?.find(image => String(image.id) === String(passcode))
+                if (art) {
+                    card.id = art.id
+                    card.card_images = [art]
+                }
+                card.konami_id = passcodeToKonamiMap[String(passcode)] || card.konami_id || card.misc_info?.[0]?.konami_id
 
                 // Add foil configuration properties
                 card.stampId = 0
@@ -736,27 +1026,26 @@
                 }
 
                 const konamiId = card.konami_id || card.misc_info?.[0]?.konami_id || '—'
-                let html = `<div class="container-fluid"><div class="row row-cols-1 row-cols-md-2 g-3">`
+                const count = card.card_images.length
+                let html = `<p class="alt-info">${count} artwork${count === 1 ? '' : 's'} · Tap a picture to enlarge</p><div class="alt-grid">`
 
-                card.card_images.forEach(art => {
+                card.card_images.forEach((art, i) => {
+                    // Each artwork's ID comes from passcodeToKonamiMap; only the original art can use the card's own ID
+                    const artId = passcodeToKonamiMap[String(art.id)] || (i === 0 ? konamiId : null)
                     html += `
-                        <div class="col">
-                            <div class="card bg-secondary text-white h-100">
-                                <img src="${art.image_url}" class="card-img-top img-fluid" alt="Alternate art">
-                                <div class="card-body d-flex flex-column">
-                                    <div class="small text-muted">Passcode: <span class="text-white fw-bold">${art.id}</span></div>
-                                    <div class="small text-muted">Konami ID: <span class="text-white fw-bold">${konamiId}</span></div>
-                                    <div class="mt-auto d-grid gap-2">
-                                        <button onclick="addSpecificArtToDeck('main', ${art.id}); closeAltModal()" class="btn btn-warning btn-sm">+ Main Deck</button>
-                                        <button onclick="addSpecificArtToDeck('extra', ${art.id}); closeAltModal()" class="btn btn-sm text-white" style="background:#7c3aed;">+ Extra Deck</button>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="alt-tile">
+                            <button type="button" class="alt-art" onclick="zoomArt('${art.image_url}')" aria-label="Enlarge artwork ${i + 1}">
+                                <img src="${art.image_url_small || art.image_url}" alt="Artwork ${i + 1}" loading="lazy">
+                            </button>
+                            ${artId
+                                ? `<button type="button" class="alt-code" onclick="copyArtCode('${artId}')">Konami ID: ${artId} 📋</button>`
+                                : `<span class="alt-code text-warning text-center">ID not mapped<br><small>Passcode ${art.id}</small></span>`}
+                            <button type="button" class="btn btn-warning btn-sm" onclick="addArt(this, 'main', ${art.id})">+ Main Deck</button>
+                            <button type="button" class="btn btn-sm text-white" style="background:#7c3aed;" onclick="addArt(this, 'extra', ${art.id})">+ Extra Deck</button>
                         </div>`
                 })
 
-                html += `</div></div>`
-                content.innerHTML = html
+                content.innerHTML = html + '</div>'
 
             } catch (e) {
                 console.error(e)
@@ -767,6 +1056,46 @@
         function addSpecificArtToDeck(deckType, passcode) {
             addToDeck(deckType, passcode)
         }
+
+        // Adds a card but keeps the popup open, so several artworks can be picked
+        async function addArt(button, deckType, passcode) {
+            const deck = () => deckType === 'main' ? mainDeck : extraDeck
+            const before = deck().length
+            const label = button.textContent
+            button.disabled = true
+            button.textContent = 'Adding…'
+            await addToDeck(deckType, passcode)
+            await new Promise(done => setTimeout(done, 100))
+            button.textContent = deck().length > before ? '✓ Added' : label
+            setTimeout(() => { button.textContent = label; button.disabled = false }, 900)
+        }
+
+        function copyArtCode(passcode) {
+            navigator.clipboard.writeText(String(passcode))
+                .then(() => alertToast('Copied ' + passcode))
+                .catch(() => alertToast('Could not copy'))
+        }
+
+        function alertToast(text) {
+            const toast = document.getElementById('toast')
+            toast.textContent = text
+            toast.classList.remove('d-none')
+            clearTimeout(alertToast.timer)
+            alertToast.timer = setTimeout(() => toast.classList.add('d-none'), 2000)
+        }
+
+        function zoomArt(url) {
+            const zoom = document.getElementById('artZoom')
+            zoom.querySelector('img').src = url
+            zoom.showModal()
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !document.getElementById('artZoom')?.open) closeAltModal()
+        })
+        document.addEventListener('click', event => {
+            if (event.target.id === 'altModal') closeAltModal()
+        })
 
         function closeAltModal() {
             document.getElementById('altModal').classList.add('d-none')
@@ -793,6 +1122,7 @@
                 const img = card.card_images?.[0]?.image_url_small || ''
                 const div = document.createElement('div')
                 div.className = 'deck-card card bg-dark border-secondary text-white mb-2'
+                div.cardData = card
                 
                 // Generate hex value for this specific card with its foil config
                 const hexValue = generateFoilHex(
@@ -969,47 +1299,51 @@
 
         async function importCardsTo(deckType) {
             const inputText = document.getElementById('importCardIds').value.trim()
-            
             if (!inputText) {
-                showToast('Please enter Konami IDs', 'red')
+                showToast('Please paste IDs or Pairs IDs', 'red')
                 return
             }
 
-            // Parse IDs using intelligent format detection
-            const ids = parseCardIds(inputText)
+            // Pairs format: { 4041, 0x0003000D }. Otherwise a plain list of Konami IDs.
+            const pairPattern = /\{\s*(\d+)\s*,\s*(0x[0-9a-f]+)\s*\}/gi
+            const isPairs = inputText.includes('{')
+            const entries = isPairs
+                ? [...inputText.matchAll(pairPattern)].map(m => ({ id: m[1], foil: parseInt(m[2], 16) }))
+                : parseCardIds(inputText).map(id => ({ id, foil: 0 }))
+            const unreadable = isPairs ? (inputText.match(/\{/g).length - entries.length) : 0
 
-            if (ids.length === 0) {
-                showToast('No valid Konami IDs found', 'red')
+            if (entries.length === 0) {
+                showToast('No valid IDs found', 'red')
                 return
             }
 
-            showToast(`Importing ${ids.length} cards...`, 'emerald')
+            showToast(`Importing ${entries.length} cards...`, 'emerald')
             closeImportModal()
 
+            const found = new Map() // repeated cards are only looked up once
             let successCount = 0
-            let failCount = 0
+            let failCount = unreadable
 
-            for (const id of ids) {
+            for (const { id, foil } of entries) {
                 try {
-                    // Search by Konami ID only
-                    const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?konami_id=${id}&misc=yes`)
-                    const json = await res.json()
-                    const card = json.data?.[0]
-
-                    if (!card) {
+                    if (!found.has(id)) found.set(id, await findByKonamiId(id))
+                    const match = found.get(id)
+                    if (!match) {
                         failCount++
                         continue
                     }
 
-                    // Add foil configuration properties
-                    card.stampId = 0
-                    card.textColor = 0
-                    card.rimColor = 0
-                    card.foilRarity = 0
+                    // Split 0xSSTCRRRR back into its four values
+                    const card = {
+                        ...match,
+                        stampId: (foil >>> 24) & 0xFF,
+                        textColor: (foil >>> 20) & 0xF,
+                        rimColor: (foil >>> 16) & 0xF,
+                        foilRarity: foil & 0xFFFF
+                    }
 
                     if (deckType === 'main') mainDeck.push(card)
                     else extraDeck.push(card)
-
                     successCount++
                 } catch (e) {
                     console.error(e)
@@ -1018,11 +1352,33 @@
             }
 
             renderDecks()
-            if (failCount > 0) {
-                showToast(`✅ Imported ${successCount} cards (${failCount} failed)`, 'emerald')
-            } else {
-                showToast(`✅ Successfully imported ${successCount} cards!`, 'emerald')
+            showToast(failCount > 0
+                ? `Imported ${successCount} cards (${failCount} failed)`
+                : `✅ Successfully imported ${successCount} cards!`, failCount > 0 ? 'red' : 'emerald')
+        }
+
+        // Finds a card, keeping the right artwork for IDs listed in passcodeToKonamiMap
+        async function findByKonamiId(id) {
+            const lookup = async query => {
+                const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?${query}&misc=yes`)
+                return (await res.json()).data?.[0]
             }
+
+            const passcode = Object.keys(passcodeToKonamiMap).find(key => String(passcodeToKonamiMap[key]) === id)
+            let card = passcode ? await lookup(`id=${passcode}`) : null
+
+            if (card) {
+                const art = card.card_images?.find(image => String(image.id) === passcode)
+                if (art) {
+                    card.id = art.id
+                    card.card_images = [art]
+                }
+            } else {
+                card = await lookup(`konami_id=${id}`)
+            }
+
+            if (card) card.konami_id = Number(id)
+            return card
         }
 
         function setupFoilInputListeners() {
@@ -1274,6 +1630,71 @@
     ;[mainCount, extraCount].forEach(count => countObserver.observe(count, { childList: true, characterData: true, subtree: true }))
     label()
     show('search')
+})()
+</script>
+<dialog id="cardViewer" aria-labelledby="viewerName">
+    <div class="viewer-body">
+        <img id="viewerImage" alt="">
+        <div>
+            <h3 id="viewerName" class="h5"></h3>
+            <p id="viewerStats" class="small text-warning"></p>
+            <p id="viewerText" class="viewer-text"></p>
+        </div>
+    </div>
+    <div class="viewer-actions">
+        <button type="button" class="btn btn-warning" data-add="main">+ Main Deck</button>
+        <button type="button" class="btn text-white" style="background:#7c3aed" data-add="extra">+ Extra Deck</button>
+        <button type="button" class="btn btn-outline-info" id="viewerRelated">Related</button>
+        <button type="button" class="btn btn-outline-light" id="viewerAlt">Alt Art</button>
+        <button type="button" class="btn btn-secondary wide" id="viewerClose">Close</button>
+    </div>
+</dialog>
+<script>
+(() => {
+    const viewer = document.getElementById('cardViewer')
+    const $ = id => document.getElementById(id)
+    let card, passcode
+
+    document.addEventListener('click', event => {
+        const image = event.target.closest('#resultsGrid img, #relatedCardsGrid img, .deck-card img')
+        if (!image) return
+        let holder = image
+        while (holder && !holder.cardData) holder = holder.parentElement
+        if (!holder) return
+        card = holder.cardData
+        // Keep whichever artwork is showing on the tile
+        const art = card.card_images?.find(a => [a.image_url, a.image_url_small].includes(image.getAttribute('src'))) || card.card_images?.[0]
+        passcode = art?.id || card.id
+        $('viewerImage').src = art?.image_url || image.src
+        $('viewerImage').alt = card.name
+        $('viewerName').textContent = card.name
+        $('viewerStats').textContent = [card.type, card.attribute, card.race,
+            card.level ? 'Level ' + card.level : '',
+            card.atk != null ? 'ATK ' + card.atk : '',
+            card.def != null ? 'DEF ' + card.def : ''].filter(Boolean).join(' · ')
+        $('viewerText').textContent = card.desc || ''
+        $('viewerAlt').hidden = !(card.card_images?.length > 1) && !holder.classList.contains('deck-card')
+        viewer.showModal()
+        viewer.scrollTop = 0
+    })
+
+    viewer.querySelectorAll('[data-add]').forEach(button => button.onclick = async () => {
+        const list = () => button.dataset.add === 'main' ? mainDeck : extraDeck
+        const before = list().length
+        const label = button.textContent
+        button.disabled = true
+        button.textContent = 'Adding…'
+        await addToDeck(button.dataset.add, passcode)
+        button.textContent = list().length > before ? '✓ Added' : 'Could not add'
+        setTimeout(() => { button.textContent = label; button.disabled = false }, 900)
+    })
+
+    $('viewerRelated').onclick = () => { viewer.close(); showRelatedCards(card) }
+    $('viewerAlt').onclick = () => { viewer.close(); showAltArtworks(card.name) }
+    $('viewerClose').onclick = () => viewer.close()
+    viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close() })
+    // Esc closes only this viewer, not the popup behind it
+    viewer.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation() })
 })()
 </script>
 </body>
