@@ -14,6 +14,10 @@
         .result-card:hover { transform: translateY(-6px); }
         .deck-card:hover { transform: scale(1.03); }
         #relatedModal > div { border: 1px solid #ffc10766; overflow: hidden; }
+        #relatedContent { min-height: 0; overscroll-behavior: contain; scrollbar-gutter: stable; }
+        #relatedCardsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+        #relatedCardsGrid > .col { width: auto; max-width: none; flex: none; padding: 0; }
+        #relatedCardsGrid .related-card { width: 100%; min-width: 0; }
         #relatedCardsGrid .related-artwork { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: #101725; }
         #relatedCardsGrid .artwork-navigation { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
         #relatedCardsGrid .artwork-navigation button { min-width: 32px; padding: 2px 6px; }
@@ -130,7 +134,22 @@
         /* Popups open as full-width bottom sheets */
         #altModal, #relatedModal, #importModal, #lookupModal, #foilModal { align-items: flex-end !important; padding: 0 !important; }
         #altModal > div, #relatedModal > div, #importModal > div, #lookupModal > div, #foilModal > div { max-width: 100% !important; max-height: 92dvh !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+        #relatedModal > div { height: 92dvh; }
+        #relatedContent { flex: 1 1 auto; overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding: .5rem !important; }
+        #relatedCardsGrid { --bs-gutter-x: .5rem; --bs-gutter-y: .5rem; }
+        #relatedCardsGrid .related-card { border-radius: 10px; }
+        #relatedCardsGrid .related-artwork { height: 112px; aspect-ratio: auto; }
+        #relatedCardsGrid .related-card .card-body { padding: .4rem; gap: .35rem !important; }
+        #relatedCardsGrid .related-card h4 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-height: 2.3em; overflow: hidden; font-size: .72rem; line-height: 1.15; }
+        #relatedCardsGrid .artwork-navigation { gap: 2px; }
+        #relatedCardsGrid .artwork-navigation button { min-width: 30px; min-height: 34px; padding: 0 5px !important; }
+        #relatedCardsGrid .artwork-navigation span { font-size: .65rem; }
+        #relatedCardsGrid .card-body .d-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem !important; }
+        #relatedCardsGrid .card-body .btn { min-width: 0; min-height: 36px; padding: .15rem .1rem !important; font-size: .58rem !important; white-space: nowrap; }
     }
+    @media (min-width: 576px) { #relatedCardsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 768px) { #relatedCardsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (min-width: 992px) { #relatedCardsGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
     @media (min-width: 576px) { #resultsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (min-width: 768px) { #resultsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (min-width: 992px) { #resultsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -180,6 +199,31 @@
     }
     @media (max-width: 340px) { #resultsGrid > .col, #relatedCardsGrid > .col { width: 100%; } }
 </style>
+<style>
+    #searchPager { position: sticky; bottom: 8px; z-index: 20; display: flex; justify-content: center; gap: 8px; margin-top: 10px; padding: 8px; border: 1px solid #ffc10766; border-radius: 14px; background: #111a2bf2; }
+    #searchPager[hidden] { display: none; }
+    #searchPager select { width: auto; }
+    #resultsTitle { scroll-margin-top: 16px; }
+    @media (max-width: 767.98px) {
+        #searchPager { bottom: calc(78px + env(safe-area-inset-bottom)); }
+        #searchPager select { flex: 1; min-width: 0; }
+    }
+</style>
+<style>
+    #searchFilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    #bulkFoil { width: min(720px, 96vw); max-height: 92dvh; padding: 16px; border: 1px solid #ffc10766; border-radius: 16px; background: #121a2a; color: #fff; }
+    #bulkFoil::backdrop { background: #000d; }
+    #bulkFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .bulk-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+    #bulkCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; max-height: 36dvh; overflow: auto; }
+    #bulkCards label { cursor: pointer; border: 3px solid transparent; border-radius: 8px; opacity: .55; }
+    #bulkCards label:has(:checked) { border-color: #ffc107; opacity: 1; }
+    #bulkCards img { width: 100%; display: block; }
+    #bulkCards input { position: absolute; opacity: 0; }
+    #bulkCards label:focus-within { outline: 2px solid #fff; }
+    .bulk-actions { position: sticky; bottom: -16px; display: flex; gap: 8px; padding: 12px 0; background: #121a2a; }
+    .bulk-actions .btn { flex: 1; }
+</style>
 </head>
 <body class="bg-dark text-white min-vh-100">
 
@@ -209,12 +253,42 @@
                                    class="form-control form-control-lg bg-dark text-white border-0 shadow-none">
                         </div>
 
+                        <div id="searchFilters">
+                            <select id="filter-type" class="form-select bg-dark text-white border-secondary" aria-label="Card type">
+                                <option value="">Any type</option>
+                                <option value="Normal Monster,Normal Tuner Monster,Pendulum Normal Monster">Normal Monster</option>
+                                <option value="Effect Monster,Flip Effect Monster,Flip Tuner Effect Monster,Gemini Monster,Spirit Monster,Toon Monster,Tuner Monster,Union Effect Monster,Pendulum Effect Monster,Pendulum Flip Effect Monster,Pendulum Tuner Effect Monster">Effect Monster</option>
+                                <option value="Ritual Monster,Ritual Effect Monster,Pendulum Effect Ritual Monster">Ritual Monster</option>
+                                <option value="Fusion Monster,Pendulum Effect Fusion Monster">Fusion Monster</option>
+                                <option value="Synchro Monster,Synchro Tuner Monster,Synchro Pendulum Effect Monster">Synchro Monster</option>
+                                <option value="XYZ Monster,XYZ Pendulum Effect Monster">Xyz Monster</option>
+                                <option value="Link Monster">Link Monster</option>
+                                <option value="Spell Card">Spell</option>
+                                <option value="Trap Card">Trap</option>
+                            </select>
+                            <select id="filter-attribute" class="form-select bg-dark text-white border-secondary" aria-label="Attribute">
+                                <option value="">Any attribute</option>
+                                <option value="dark">DARK</option><option value="light">LIGHT</option><option value="earth">EARTH</option><option value="water">WATER</option><option value="fire">FIRE</option><option value="wind">WIND</option><option value="divine">DIVINE</option>
+                            </select>
+                            <select id="filter-level" class="form-select bg-dark text-white border-secondary" aria-label="Level or rank">
+                                <option value="">Any level / rank</option>
+                            </select>
+                            <input id="filter-archetype" list="archetypeList" class="form-control bg-dark text-white border-secondary" placeholder="Archetype" aria-label="Archetype">
+                            <datalist id="archetypeList"></datalist>
+                            <button type="button" id="filterClear" class="btn btn-outline-light">Clear filters</button>
+                        </div>
+
                         <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between mb-4 gap-2">
                             <h2 id="resultsTitle" class="h5 mb-0">Search Results</h2>
                             <span id="resultsCount" class="text-muted">0 cards</span>
                         </div>
 
                         <div id="resultsGrid" class="row row-cols-2 row-cols-sm-3 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-2" style="max-height:600px; overflow:auto;"></div>
+                        <nav id="searchPager" aria-label="Search result pages" hidden>
+                            <button type="button" id="pagePrev" class="btn btn-outline-warning" onclick="previousPage()">← Prev</button>
+                            <select id="pageSelect" class="form-select bg-dark text-white border-secondary" aria-label="Jump to page" onchange="goToPage(Number(this.value))"></select>
+                            <button type="button" id="pageNext" class="btn btn-outline-warning" onclick="nextPage()">Next →</button>
+                        </nav>
 
                         <div id="noResults" class="d-none text-center py-5 text-muted">
                             <div class="display-4 mb-3">&#x1F0CF;</div>
@@ -653,14 +727,29 @@
             }, 300)
         })
 
+        let searchRequest = 0
+
+        function searchFilterParams() {
+            const params = new URLSearchParams()
+            for (const name of ['type', 'attribute', 'level', 'archetype']) {
+                const value = document.getElementById('filter-' + name)?.value.trim()
+                if (value) params.set(name, value)
+            }
+            return params.toString()
+        }
+
         async function performSearch(query) {
             const grid = document.getElementById('resultsGrid')
             const noResults = document.getElementById('noResults')
             const title = document.getElementById('resultsTitle')
             const countEl = document.getElementById('resultsCount')
 
-            if (!query) {
+            const request = ++searchRequest
+            const filters = searchFilterParams()
+            if (!query && !filters) {
                 grid.innerHTML = ''
+                currentResults = []
+                countEl.textContent = '0 cards'
                 noResults.classList.add('d-none')
                 title.textContent = 'Search Results'
                 return
@@ -670,9 +759,10 @@
             grid.innerHTML = ''
 
             try {
-                const url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(query)}&misc=yes`
+                const url = `https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes${query ? '&fname=' + encodeURIComponent(query) : ''}${filters ? '&' + filters : ''}`
                 const res = await fetch(url)
                 const data = await res.json()
+                if (request !== searchRequest) return // a newer search replaced this one
 
                 currentResults = data.data || []
                 countEl.textContent = `${currentResults.length} cards`
@@ -701,38 +791,35 @@
             renderPagination()
         }
 
+        function totalResultPages() {
+            return Math.ceil(currentResults.length / cardsPerPage)
+        }
+
         function renderPagination() {
-            const grid = document.getElementById('resultsGrid')
-            const totalPages = Math.ceil(currentResults.length / cardsPerPage)
-            
-            if (totalPages > 1) {
-                let paginationHTML = `<div class="col-12 mt-3"><div class="d-flex gap-2 justify-content-center"><small class="text-muted">Page ${currentPage} of ${totalPages}</small>`
-                
-                if (currentPage > 1) {
-                    paginationHTML += `<button onclick="previousPage()" class="btn btn-sm btn-outline-warning ms-2">← Prev</button>`
-                }
-                if (currentPage < totalPages) {
-                    paginationHTML += `<button onclick="nextPage()" class="btn btn-sm btn-outline-warning ms-2">Next →</button>`
-                }
-                paginationHTML += `</div></div>`
-                grid.insertAdjacentHTML('beforeend', paginationHTML)
-            }
+            const pager = document.getElementById('searchPager')
+            const total = totalResultPages()
+            pager.hidden = total < 2
+            if (pager.hidden) return
+            const select = document.getElementById('pageSelect')
+            select.replaceChildren(...Array.from({ length: total }, (_, i) => new Option(`Page ${i + 1} of ${total}`, i + 1)))
+            select.value = currentPage
+            document.getElementById('pagePrev').disabled = currentPage === 1
+            document.getElementById('pageNext').disabled = currentPage === total
         }
 
-        function nextPage() {
-            const totalPages = Math.ceil(currentResults.length / cardsPerPage)
-            if (currentPage < totalPages) {
-                currentPage++
-                displayPage()
-            }
+        // Changes page and takes you back to the first card
+        function goToPage(page) {
+            const target = Math.min(Math.max(1, page), totalResultPages())
+            if (target === currentPage) return
+            currentPage = target
+            displayPage()
+            document.getElementById('resultsGrid').scrollTop = 0
+            const title = document.getElementById('resultsTitle')
+            if (title.getBoundingClientRect().top < 0) title.scrollIntoView({ behavior: 'smooth' })
         }
 
-        function previousPage() {
-            if (currentPage > 1) {
-                currentPage--
-                displayPage()
-            }
-        }
+        function nextPage() { goToPage(currentPage + 1) }
+        function previousPage() { goToPage(currentPage - 1) }
 
         function renderResults(cards) {
             const grid = document.getElementById('resultsGrid')
@@ -756,7 +843,7 @@
                             <button onclick="addToDeck('main', ${card.id}); event.stopImmediatePropagation()" class="btn btn-warning btn-sm py-1" style="font-size:0.7rem;">+ MAIN</button>
                             <button onclick="addToDeck('extra', ${card.id}); event.stopImmediatePropagation()" class="btn btn-sm text-white py-1" style="background:#7c3aed; font-size:0.7rem;">+ EXTRA</button>
                             <button type="button" data-related-card class="btn btn-outline-info btn-sm py-1" style="font-size:0.7rem;">Related</button>
-                            <button onclick="showAltArtworks('${card.name.replace(/'/g, "\\'")}'); event.stopImmediatePropagation()" class="btn btn-outline-light btn-sm py-1" style="font-size:0.7rem;">👁 Alt</button>
+                            ${card.card_images?.length > 1 ? `<button onclick="showAltArtworks('${card.name.replace(/'/g, "\\'")}'); event.stopImmediatePropagation()" class="btn btn-outline-light btn-sm py-1" style="font-size:0.7rem;">👁 Alt</button>` : ''}
                         </div>
                     </div>
                 `
@@ -1101,7 +1188,26 @@
             document.getElementById('altModal').classList.add('d-none')
         }
 
+        function cardRank(card) {
+            const frame = String(card.frameType || card.type || '').toLowerCase()
+            // Monsters, then Spells, then Traps. Extra Deck: Fusion, Synchro, Xyz, Link
+            const order = ['fusion', 'synchro', 'xyz', 'link', 'spell', 'trap']
+            return order.findIndex(kind => frame.includes(kind)) + 1
+        }
+
+        // Sorts the real arrays, so the edit and remove buttons still point at the right card
+        function sortDecks() {
+            if (document.getElementById('autoSort')?.checked === false) return
+            const compare = (a, b) => cardRank(a) - cardRank(b)
+                || (b.level || b.linkval || 0) - (a.level || a.linkval || 0)
+                || a.name.localeCompare(b.name)
+                || a.id - b.id
+            mainDeck.sort(compare)
+            extraDeck.sort(compare)
+        }
+
         function renderDecks() {
+            sortDecks()
             renderDeckSection('main', mainDeck, 60)
             renderDeckSection('extra', extraDeck, 15)
         }
@@ -1695,6 +1801,147 @@
     viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close() })
     // Esc closes only this viewer, not the popup behind it
     viewer.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation() })
+})()
+</script>
+<script>
+(() => {
+    const grid = document.getElementById('resultsGrid')
+    // Hide the page bar when there are no results to page through
+    new MutationObserver(() => {
+        if (!grid.querySelector('.result-card')) document.getElementById('searchPager').hidden = true
+    }).observe(grid, { childList: true })
+
+    const usable = () => !document.getElementById('searchPager').hidden
+        && !document.querySelector('dialog[open], [id$="Modal"]:not(.d-none)')
+
+    // Left and right arrow keys change page
+    document.addEventListener('keydown', event => {
+        if (!usable() || event.ctrlKey || event.altKey || event.metaKey || event.target.closest('input, textarea, select')) return
+        if (event.key === 'ArrowRight') nextPage()
+        if (event.key === 'ArrowLeft') previousPage()
+    })
+
+    // Swipe the grid left or right on touch screens
+    let start = null
+    grid.addEventListener('touchstart', e => start = e.touches.length === 1 ? e.touches[0] : null, { passive: true })
+    grid.addEventListener('touchend', e => {
+        if (!start || !usable()) return
+        const dx = e.changedTouches[0].clientX - start.clientX
+        const dy = e.changedTouches[0].clientY - start.clientY
+        start = null
+        if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) dx < 0 ? nextPage() : previousPage()
+    }, { passive: true })
+})()
+</script>
+<dialog id="bulkFoil" aria-labelledby="bulkTitle">
+    <h2 id="bulkTitle" class="h5">Bulk Foil</h2>
+    <div id="bulkFields"></div>
+    <div class="bulk-quick">
+        <button type="button" class="btn btn-sm btn-outline-warning" data-pick="main">Whole Main Deck</button>
+        <button type="button" class="btn btn-sm btn-outline-warning" data-pick="extra">Whole Extra Deck</button>
+        <button type="button" class="btn btn-sm btn-outline-warning" data-pick="all">Everything</button>
+        <button type="button" class="btn btn-sm btn-outline-light" data-pick="none">Clear</button>
+    </div>
+    <p class="small text-secondary mb-2">Or tap individual cards to select them.</p>
+    <div id="bulkCards"></div>
+    <div class="bulk-actions">
+        <button type="button" class="btn btn-warning" id="bulkApply"></button>
+        <button type="button" class="btn btn-secondary" id="bulkClose">Cancel</button>
+    </div>
+</dialog>
+<script>
+(() => {
+    const $ = id => document.getElementById(id)
+
+    // Search filters
+    for (let n = 1; n <= 12; n++) $('filter-level').add(new Option('Level / Rank ' + n, n))
+    const search = () => performSearch($('searchInput').value.trim())
+    const ids = ['filter-type', 'filter-attribute', 'filter-level', 'filter-archetype']
+    ids.forEach(id => $(id).addEventListener('change', search))
+    $('filterClear').onclick = () => { ids.forEach(id => $(id).value = ''); search() }
+    fetch('https://db.ygoprodeck.com/api/v7/archetypes.php')
+        .then(response => response.json())
+        .then(list => $('archetypeList').append(...list.map(item => new Option(item.archetype_name))))
+        .catch(error => console.warn('Archetype list not loaded', error))
+
+    // Bulk foil: same choices as the single-card editor
+    const fields = ['foilStampId', 'foilTextColor', 'foilRimColor', 'foilRarity']
+    const names = ['Stamp', 'Text colour', 'Rim colour', 'Rarity']
+    fields.forEach((id, i) => {
+        const label = document.createElement('label')
+        label.className = 'small'
+        const control = $(id).cloneNode(true)
+        control.id = 'bulk-' + id
+        control.removeAttribute('onchange')
+        label.append(names[i], control)
+        $('bulkFields').append(label)
+    })
+
+    const boxes = () => [...$('bulkCards').querySelectorAll('input')]
+    const count = () => {
+        const n = boxes().filter(box => box.checked).length
+        $('bulkApply').textContent = `Apply to ${n} card${n === 1 ? '' : 's'}`
+        $('bulkApply').disabled = n === 0
+    }
+
+    function open() {
+        if (!mainDeck.length && !extraDeck.length) return showToast('Add some cards first', 'red')
+        const tiles = [['main', mainDeck], ['extra', extraDeck]].flatMap(([deck, cards]) => cards.map(card => {
+            const label = document.createElement('label')
+            label.title = card.name
+            const box = document.createElement('input')
+            box.type = 'checkbox'
+            box.dataset.deck = deck
+            box.card = card
+            box.setAttribute('aria-label', card.name)
+            const image = document.createElement('img')
+            image.src = card.card_images?.[0]?.image_url_small || ''
+            image.alt = card.name
+            label.append(box, image)
+            return label
+        }))
+        $('bulkCards').replaceChildren(...tiles)
+        count()
+        $('bulkFoil').showModal()
+    }
+
+    $('bulkCards').addEventListener('change', count)
+    document.querySelectorAll('[data-pick]').forEach(button => button.onclick = () => {
+        const pick = button.dataset.pick
+        boxes().forEach(box => box.checked = pick === 'all' || box.dataset.deck === pick)
+        count()
+    })
+    $('bulkApply').onclick = () => {
+        const value = (id, base) => parseInt($('bulk-' + id).value, base) || 0
+        const foil = {
+            stampId: value('foilStampId', 16),
+            textColor: value('foilTextColor', 10),
+            rimColor: value('foilRimColor', 10),
+            foilRarity: value('foilRarity', 10)
+        }
+        const chosen = boxes().filter(box => box.checked)
+        chosen.forEach(box => Object.assign(box.card, foil))
+        $('bulkFoil').close()
+        renderDecks()
+        showToast(`Foil applied to ${chosen.length} cards`, 'emerald')
+    }
+    $('bulkClose').onclick = () => $('bulkFoil').close()
+
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'btn btn-warning fw-bold w-100 mb-2'
+    button.textContent = '✨ Bulk Foil'
+    button.onclick = open
+    $('mainDeckContainer').closest('.view-decks').prepend(button)
+})()
+</script>
+<script>
+(() => {
+    const wrap = document.createElement('div')
+    wrap.className = 'form-check form-switch mb-2'
+    wrap.innerHTML = '<input class="form-check-input" type="checkbox" role="switch" id="autoSort" checked><label class="form-check-label text-white" for="autoSort">Auto-sort decks</label>'
+    document.getElementById('mainDeckContainer').closest('.view-decks').prepend(wrap)
+    wrap.querySelector('input').addEventListener('change', () => renderDecks())
 })()
 </script>
 </body>
